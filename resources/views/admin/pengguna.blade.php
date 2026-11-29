@@ -58,19 +58,6 @@
             </header>
 
             <main class="admin-content">
-{{-- Header Halaman --}}
-    <div class="admin-head">
-        <div class="admin-head-info">
-            <h1>Pengelolaan <span>Pengguna</span></h1>
-            <p>Kelola data seluruh akun pengguna, atur hak akses / peran, dan buat akun petugas (Dokter & Kader) secara terkontrol.</p>
-        </div>
-        <div class="admin-head-actions">
-            <button type="button" class="btn btn-primary" onclick="openCreateUserModal()">
-                <i class="fa-solid fa-user-plus"></i> Tambah Petugas
-            </button>
-        </div>
-    </div>
-
     {{-- Statistik Ringkasan Role --}}
     <div class="admin-stats">
         <div class="admin-stat-card">
@@ -108,7 +95,17 @@
     </div>
 
     {{-- Main Filter & Data Card --}}
-    <section class="admin-card">
+    <section class="admin-card verif-card">
+        <div class="verif-card-head">
+            <div>
+                <h3>Daftar Akun Pengguna</h3>
+                <p>Kelola data akun, atur hak akses / peran, dan buat akun petugas (Dokter &amp; Kader) secara terkontrol.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openCreateUserModal()">
+                <i class="fa-solid fa-user-plus"></i> Tambah Petugas
+            </button>
+        </div>
+
         {{-- Search & Filter Toolbar --}}
         <form method="GET" action="{{ route('admin.pengguna.index') }}" class="admin-search-toolbar">
             <div class="toolbar-search-input">
@@ -153,16 +150,16 @@
             </div>
         @else
             <div class="admin-table-wrap">
-                <table class="admin-table">
+                <table class="admin-table verif-table pengguna-table">
                     <thead>
                         <tr>
-                            <th>Nama & Identitas</th>
+                            <th>Pengguna</th>
                             <th>Kontak</th>
                             <th>Peran</th>
-                            <th>Status Akun</th>
-                            <th>Peliharaan</th>
-                            <th>Waktu Daftar</th>
-                            <th style="text-align: right;">Aksi</th>
+                            <th>Status</th>
+                            <th>Hewan</th>
+                            <th>Daftar</th>
+                            <th>Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -173,16 +170,16 @@
                                         <div class="admin-user-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
                                         <div>
                                             <span class="admin-user-fullname">{{ $user->name }}</span>
-                                            @if($user->nik)
-                                                <small class="text-muted d-block font-mono">NIK: {{ $user->nik }}</small>
-                                            @endif
+                                            <small class="text-muted">{{ $user->email ?? 'Tanpa email' }}</small>
                                         </div>
                                     </div>
                                 </td>
                                 <td>
                                     <div class="admin-contact-cell">
-                                        <span>{{ $user->email ?? 'Tanpa email' }}</span>
-                                        <small class="text-muted">{{ $user->nomor_telepon ?? '-' }}</small>
+                                        <span>{{ $user->nomor_telepon ?? '-' }}</span>
+                                        @if($user->nik)
+                                            <small class="text-muted">NIK: {{ $user->nik }}</small>
+                                        @endif
                                     </div>
                                 </td>
                                 <td>
@@ -218,7 +215,7 @@
                                     <span class="admin-date-text">{{ $user->created_at ? $user->created_at->translatedFormat('d M Y') : '-' }}</span>
                                 </td>
                                 <td>
-                                    <div class="admin-actions-cell" style="justify-content: flex-end;">
+                                    <div class="admin-actions-cell">
                                         {{-- Edit Data Pengguna (CRUD Update) --}}
                                         <button type="button" class="btn-icon-action is-edit" onclick="openEditUserModal({{ json_encode([
                                             'id' => $user->id,

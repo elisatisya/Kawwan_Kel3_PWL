@@ -58,21 +58,6 @@
             </header>
 
             <main class="admin-content">
-{{-- Header Halaman --}}
-    <div class="admin-head">
-        <div class="admin-head-info">
-            <h1>Verifikasi <span>Pengguna</span></h1>
-            <p>Validasi identitas (NIK) dan kelayakan pendaftar untuk menjamin keamanan akses layanan kesehatan hewan.</p>
-        </div>
-        <div class="admin-head-actions">
-            @if ($counter['menunggu'] > 0)
-                <span class="admin-badge-urgent" style="font-size: 13px; padding: 8px 16px;">
-                    {{ $counter['menunggu'] }} Menunggu Persetujuan
-                </span>
-            @endif
-        </div>
-    </div>
-
     {{-- Statistik Ringkasan Verifikasi --}}
     <div class="admin-stats">
         <div class="admin-stat-card {{ $counter['menunggu'] > 0 ? 'is-highlight' : '' }}">
@@ -118,7 +103,19 @@
     </div>
 
     {{-- Filter Tabs & Tabel Verifikasi --}}
-    <section class="admin-card">
+    <section class="admin-card verif-card">
+        <div class="verif-card-head">
+            <div>
+                <h3>Daftar Pendaftar</h3>
+                <p>Validasi identitas (NIK) dan kelayakan pendaftar untuk menjamin keamanan akses layanan kesehatan hewan.</p>
+            </div>
+            @if ($counter['menunggu'] > 0)
+                <span class="admin-badge-urgent" style="font-size: 13px; padding: 8px 16px;">
+                    {{ $counter['menunggu'] }} Menunggu Persetujuan
+                </span>
+            @endif
+        </div>
+
         {{-- Navigation Tabs --}}
         <div class="admin-filter-tabs">
             <a href="{{ route('admin.verifikasi.index', ['status' => 'semua', 'role' => $roleFilter, 'search' => $search]) }}" class="tab-link {{ $statusFilter === 'semua' ? 'active' : '' }}">
@@ -173,13 +170,14 @@
             </div>
         @else
             <div class="admin-table-wrap">
-                <table class="admin-table">
+                <table class="admin-table verif-table">
                     <thead>
                         <tr>
-                            <th>Pengguna & Role</th>
+                            <th>Pengguna</th>
+                            <th>Role</th>
                             <th>NIK & Kontak</th>
                             <th>Domisili & Hewan</th>
-                            <th>Status Verifikasi</th>
+                            <th>Status</th>
                             <th>Terdaftar</th>
                             <th>Aksi</th>
                         </tr>
@@ -192,21 +190,23 @@
                                         <div class="admin-user-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
                                         <div>
                                             <span class="admin-user-fullname">{{ $user->name }}</span>
-                                            <span class="admin-user-role-badge is-{{ str_replace(' ', '_', strtolower($user->role)) }}">
-                                                {{ $user->role_label }}
-                                            </span>
+                                            <small class="text-muted">{{ $user->email }}</small>
                                         </div>
                                     </div>
+                                </td>
+                                <td>
+                                    <span class="admin-user-role-badge is-{{ str_replace(' ', '_', strtolower($user->role)) }}">
+                                        {{ $user->role_label }}
+                                    </span>
                                 </td>
                                 <td>
                                     <div class="admin-contact-cell">
                                         <div><code class="admin-nik-badge">{{ $user->nik ?? '-' }}</code></div>
                                         <span>{{ $user->nomor_telepon ?? '-' }}</span>
-                                        <span class="text-muted">{{ $user->email }}</span>
                                     </div>
                                 </td>
                                 <td>
-                                    <span class="admin-address-text" title="{{ $user->alamat }}">{{ Str::limit($user->alamat ?? '-', 42) }}</span>
+                                    <span class="admin-address-text" title="{{ $user->alamat }}">{{ Str::limit($user->alamat ?? '-', 30) }}</span>
                                     <small class="text-muted">{{ $user->hewan_count }} hewan terdaftar</small>
                                 </td>
                                 <td>
@@ -220,8 +220,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span class="admin-date-text">{{ $user->created_at ? $user->created_at->format('d M Y') : '-' }}</span>
-                                    <small class="d-block text-muted">{{ $user->created_at ? $user->created_at->diffForHumans() : '' }}</small>
+                                    <span class="admin-date-text" title="{{ $user->created_at ? $user->created_at->diffForHumans() : '' }}">{{ $user->created_at ? $user->created_at->format('d M Y') : '-' }}</span>
                                 </td>
                                 <td>
                                     <div class="admin-actions-cell">

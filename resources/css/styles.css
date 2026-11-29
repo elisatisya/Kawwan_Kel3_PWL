@@ -7812,3 +7812,249 @@ body.cetak-body {
     }
 }
 
+.verif-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.verif-card-head h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--near-black);
+}
+.verif-card-head p {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--warm-grey);
+}
+.verif-table th {
+    background: #FFF1E6;
+    color: var(--orange);
+}
+.verif-table td {
+    white-space: nowrap;
+}
+.verif-table .admin-user-fullname,
+.verif-table .admin-user-cell small,
+.verif-table .admin-contact-cell span,
+.verif-table .admin-address-text,
+.verif-table .admin-status-badge {
+    white-space: nowrap;
+}
+.verif-table .admin-actions-cell {
+    flex-wrap: nowrap;
+}
+.verif-table .admin-user-cell small {
+    display: block;
+}
+
+.admin-pagination-wrap > .text-muted {
+    white-space: nowrap;
+    font-size: 12.5px;
+}
+
+.pengguna-table {
+    table-layout: auto;
+    width: 100%;
+}
+.pengguna-table th,
+.pengguna-table td {
+    padding: 11px 10px;
+}
+.pengguna-table .admin-user-cell small,
+.pengguna-table .admin-contact-cell small {
+    display: block;
+}
+.pengguna-table .admin-select-sm {
+    min-width: 0;
+    width: 130px;
+    padding: 5px 8px;
+    font-size: 12px;
+}
+.pengguna-table .admin-actions-cell {
+    gap: 5px;
+}
+.pengguna-table .btn-action {
+    padding: 5px 9px;
+    font-size: 11.5px;
+}
+
+.jadwal-admin-table {
+    table-layout: auto;
+    width: 100%;
+}
+.jadwal-admin-table th,
+.jadwal-admin-table td {
+    padding: 12px 14px;
+}
+.jadwal-admin-table td:first-child strong {
+    color: #C2410C;
+}
+.jadwal-admin-table .admin-select-sm {
+    min-width: 0;
+    width: 120px;
+    padding: 5px 8px;
+    font-size: 12px;
+}
+.jadwal-admin-table .admin-actions-cell {
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+
+.verif-card-head .btn-outline {
+    background: var(--pure-white);
+    color: var(--near-black);
+    border-color: var(--near-black);
+}
+
+.pemesanan-admin-table {
+    table-layout: auto;
+    width: 100%;
+}
+.pemesanan-admin-table th,
+.pemesanan-admin-table td {
+    padding: 12px 14px;
+}
+.pemesanan-admin-table td:first-child strong {
+    color: #C2410C;
+}
+.pemesanan-admin-table .pemesanan-layanan-text {
+    display: block;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pemesanan-admin-table .admin-select-sm {
+    min-width: 0;
+    width: 140px;
+    padding: 5px 8px;
+    font-size: 12px;
+}
+
+
+.verif-table,
+.pengguna-table,
+.jadwal-admin-table,
+.pemesanan-admin-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+}
+.verif-table th,
+.verif-table td {
+    padding: 11px 9px;
+    font-size: 12px;
+}
+.verif-table td {
+    white-space: normal;
+    word-break: break-word;
+}
+.verif-table .admin-actions-cell {
+    flex-wrap: wrap;
+    gap: 5px;
+}
+.verif-table .admin-address-text {
+    max-width: 150px;
+}
+.verif-table .admin-user-cell small,
+.verif-table .admin-contact-cell small {
+    word-break: break-all;
+}
+.verif-card .admin-table-wrap {
+    overflow-x: hidden;
+}
+
+/* Tanggal hitam */
+.jadwal-admin-table td:first-child strong,
+.pemesanan-admin-table td:first-child strong,
+.verif-table .admin-date-text {
+    color: var(--near-black);
+}
+
+/* ===== Admin: tabel Pengguna, kolom Aksi ===== */
+.pengguna-table .admin-actions-cell {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    width: 220px;
+}
+
+.pengguna-table .admin-actions-cell form {
+    display: contents;
+}
+
+.pengguna-table .admin-actions-cell .btn-action,
+.pengguna-table .admin-actions-cell .btn-icon-action {
+    width: 100%;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+/* Urutan tombol */
+.pengguna-table .admin-actions-cell .is-activate,
+.pengguna-table .admin-actions-cell .is-deactivate {
+    order: 1;
+}
+
+.pengguna-table .admin-actions-cell .is-detail {
+    order: 2;
+}
+
+.pengguna-table .admin-actions-cell .is-edit {
+    order: 3;
+}
+
+.pengguna-table .admin-actions-cell .is-delete {
+    order: 4;
+}
+
+
+.pengguna-table .admin-actions-cell .btn-action.is-detail {
+    background: #FFF1E6;
+    border-color: #FFD9BE;
+    color: var(--orange);
+}
+
+.pengguna-table .admin-actions-cell .btn-action.is-detail:hover {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: var(--pure-white);
+}
+
+.dash-table td,
+.dash-table .admin-date-text,
+.dash-table .admin-nik-badge {
+    white-space: nowrap;
+}
+.dash-table .admin-address-text {
+    max-width: 180px;
+}
+.dash-table .admin-actions-cell {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    align-items: center;
+}
+.dash-table .admin-actions-cell form {
+    display: contents;
+}
+.dash-table .admin-actions-cell .btn-action {
+    height: 32px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+.dash-table th:last-child {
+    width: 1%;
+    white-space: nowrap;
+}
