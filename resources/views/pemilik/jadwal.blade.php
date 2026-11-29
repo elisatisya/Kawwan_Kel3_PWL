@@ -45,24 +45,17 @@
             <main class="pemilik-main">
 <div class="pemilik-container">
 
-    <div class="pemilik-page-head">
-        <div>
-            <h1>Jadwal &amp; <span>Layanan Pelayanan</span></h1>
-            <p>Informasi jadwal praktik dokter hewan yang tersedia beserta daftar jenis layanan dan tarif puskeswan.</p>
-        </div>
-        <a href="{{ route('pemilik.pemesanan.index') }}" class="pemilik-btn pemilik-btn-primary">
-            <i class="fa-solid fa-ticket"></i>
-            <span>Buat Pemesanan Antrean</span>
-        </a>
-    </div>
-
     {{-- Bagian 1: Jadwal Pelayanan Tersedia --}}
     <section class="pemilik-card">
         <div class="pemilik-card-header">
             <div>
                 <h2>Jadwal Praktik Dokter</h2>
-                <p>Pilih jadwal yang masih memiliki kuota tersedia untuk mendaftarkan hewan Anda</p>
+                <p>Pilih jadwal yang masih memiliki kuota untuk mendaftarkan hewan Anda. Lihat juga daftar layanan dan tarif puskeswan di bagian bawah.</p>
             </div>
+            <a href="{{ route('pemilik.pemesanan.index') }}" class="pemilik-btn pemilik-btn-primary">
+                <i class="fa-solid fa-ticket"></i>
+                <span>Buat Pemesanan Antrean</span>
+            </a>
         </div>
 
         @if ($jadwal->isEmpty())
@@ -73,7 +66,7 @@
             </div>
         @else
             <div class="pemilik-table-wrap">
-                <table class="pemilik-table">
+                <table class="pemilik-table jadwal-pemilik-table">
                     <thead>
                         <tr>
                             <th>Tanggal</th>
@@ -98,11 +91,8 @@
                                 <td>{{ $j->dokter?->name ?? 'Dokter Puskeswan' }}</td>
                                 <td>
                                     @if ($j->dokter && $j->dokter->layananDokter->isNotEmpty())
-                                        <div class="pemilik-tag-list">
-                                            @foreach ($j->dokter->layananDokter as $l)
-                                                <span class="pemilik-badge is-neutral">{{ $l->nama }}</span>
-                                            @endforeach
-                                        </div>
+                                        @php $semuaLayanan = $j->dokter->layananDokter->pluck('nama'); @endphp
+                                        <span class="jadwal-layanan-text" title="{{ $semuaLayanan->join(', ') }}">{{ $semuaLayanan->join(', ') }}</span>
                                     @else
                                         <span>Pelayanan Umum</span>
                                     @endif

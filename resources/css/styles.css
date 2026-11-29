@@ -4960,10 +4960,6 @@ img {
     gap: 5px;
 }
 
-/* ==========================================================================
-   15. RESPONSIVE DAN MEDIA QUERIES
-   ========================================================================== */
-
 @media (max-width: 1100px) {
 
     .stats-grid,
@@ -5231,6 +5227,73 @@ img {
         padding: 104px 5% 52px;
         background-position: 60% 18%;
     }
+}
+
+.dokter-menu a::before,
+.dokter-logout .btn::before {
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    display: inline-block;
+    width: 16px;
+    margin-right: 9px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* chart-pie */
+.dokter-menu a[href*="/dashboard"]::before {
+    content: "\f200";
+}
+
+/* calendar-check */
+.dokter-menu a[href*="/jadwal"]::before {
+    content: "\f274";
+}
+
+/* stethoscope */
+.dokter-menu a[href*="/pemeriksaan"]::before {
+    content: "\f0f1";
+}
+
+/* notes-medical */
+.dokter-menu a[href*="/riwayat"]::before {
+    content: "\f481";
+}
+
+/* wallet */
+.dokter-menu a[href*="/pemesanan"]::before {
+    content: "\f555";
+}
+
+/* tags */
+.dokter-menu a[href*="/layanan"]::before {
+    content: "\f02c";
+}
+
+/* users-line */
+.dokter-menu a[href*="/antrean"]::before {
+    content: "\e592";
+}
+
+/* newspaper */
+.dokter-menu a[href*="/artikel"]::before {
+    content: "\f1ea";
+}
+
+/* circle-user */
+.dokter-menu a[href*="/profil"]::before {
+    content: "\f2bd";
+}
+
+/* right-from-bracket (Keluar) */
+.dokter-logout .btn::before {
+    content: "\f2f5";
+}
+
+.dokter-logout .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 @media (max-width: 780px) {
@@ -8057,4 +8120,170 @@ body.cetak-body {
 .dash-table th:last-child {
     width: 1%;
     white-space: nowrap;
+}
+
+.pemilik-booking-date {
+    width: 64px;
+    height: 54px;
+    gap: 4px;
+}
+.pemilik-booking-day {
+    font-size: 18px;
+    line-height: 1;
+}
+.pemilik-booking-month {
+    font-size: 10px;
+    line-height: 1;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+}
+.pemilik-booking-main {
+    flex: 1;
+    min-width: 0;
+    gap: 14px;
+}
+.pemilik-booking-details h4,
+.pemilik-booking-details p {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.pemilik-booking-details h4 {
+    font-size: 13.5px;
+}
+.pemilik-booking-details p {
+    font-size: 12px;
+}
+.pemilik-booking-status .pemilik-badge {
+    white-space: nowrap;
+}
+
+.pemilik-container > .pemilik-card:first-child {
+    margin-top: 0;
+}
+
+.pemilik-table.hewan-table thead th,
+.hewan-table th {
+    background: #FFF1E6 !important;
+    color: var(--orange) !important;
+    border-bottom: 1px solid var(--soft-peach) !important;
+}
+
+.pemilik-table thead th,
+.pemilik-table th {
+    background: #FFF1E6 !important;
+    color: var(--orange) !important;
+    border-bottom: 1px solid var(--soft-peach) !important;
+}
+
+.jadwal-pemilik-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+}
+.jadwal-pemilik-table th,
+.jadwal-pemilik-table td {
+    padding: 12px 10px;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.jadwal-pemilik-table td:first-child strong {
+    color: var(--near-black);
+}
+.jadwal-pemilik-table .jadwal-layanan-text {
+    display: block;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.jadwal-pemilik-table th:last-child,
+.jadwal-pemilik-table td:last-child {
+    width: 1%;
+}
+.jadwal-pemilik-table .pemilik-btn-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 14px;
+    white-space: nowrap;
+}
+
+.pemesanan-pemilik-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+}
+.pemesanan-pemilik-table th,
+.pemesanan-pemilik-table td {
+    padding: 12px 10px;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.pemesanan-pemilik-table td:first-child strong {
+    color: var(--near-black);
+}
+.pemesanan-pemilik-table .pemesanan-layanan-text,
+.pemesanan-pemilik-table .pemesanan-alasan {
+    display: block;
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.pemesanan-pemilik-table .pemilik-text-muted {
+    font-size: 11.5px;
+}
+.pemesanan-pemilik-table th:last-child,
+.pemesanan-pemilik-table td:last-child {
+    width: 1%;
+}
+.pemesanan-pemilik-table .pemilik-table-actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+.pemesanan-pemilik-table .pemilik-pay-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    white-space: nowrap;
+}
+.pemesanan-pemilik-table .btn-icon-action {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pemilik-card-header h2 i {
+    margin-right: 6px;
+    color: var(--orange);
+    font-size: 0.9em;
+}
+
+a.dokter-user {
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 12px;
+    transition: background-color 0.2s ease;
+}
+
+a.dokter-user:hover {
+    background: var(--warm-white);
+}
+
+a.pemilik-user-profile {
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 12px;
+    transition: background-color 0.2s ease;
+}
+
+a.pemilik-user-profile:hover {
+    background: var(--warm-white);
 }

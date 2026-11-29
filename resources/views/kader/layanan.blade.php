@@ -67,7 +67,7 @@
                     <h2>{{ $currentMode === 'create' ? 'Tambah Layanan' : ($currentMode === 'edit' ? 'Edit Layanan' : 'Layanan & Harga') }}</h2>
                 </div>
 
-                <div class="dokter-user">
+                <a href="{{ route('kader.profil') }}" class="dokter-user" title="Buka halaman profil">
                     <div class="dokter-avatar">
                         @if (auth()->user()->foto)
                             <img src="{{ asset('storage/'.auth()->user()->foto) }}" alt="Foto {{ auth()->user()->name }}">
@@ -80,7 +80,7 @@
                         <span class="dokter-user-name">{{ auth()->user()->name }}</span>
                         <span class="dokter-user-role">Kader Puskesmas</span>
                     </div>
-                </div>
+                </a>
             </header>
 
             <main class="dokter-content">

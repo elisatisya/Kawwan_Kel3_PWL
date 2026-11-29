@@ -61,7 +61,7 @@
                     <h2>Pemeriksaan</h2>
                 </div>
 
-                <div class="dokter-user">
+                <a href="{{ route('dokter.profil') }}" class="dokter-user" title="Buka halaman profil">
                     <div class="dokter-avatar">
                         @if (auth()->user()->foto)
                             <img src="{{ asset('storage/'.auth()->user()->foto) }}" alt="Foto {{ auth()->user()->name }}">
@@ -73,7 +73,7 @@
                         <span class="dokter-user-name">{{ trim((auth()->user()->gelar_depan ? auth()->user()->gelar_depan.' ' : '').auth()->user()->name.(auth()->user()->gelar_belakang ? ', '.auth()->user()->gelar_belakang : '')) }}</span>
                         <span class="dokter-user-role">Dokter Hewan</span>
                     </div>
-                </div>
+                </a>
             </header>
 
             <main class="dokter-content">

@@ -45,17 +45,6 @@
             <main class="pemilik-main">
 <div class="pemilik-container">
 
-    <div class="pemilik-page-head">
-        <div>
-            <h1>Data <span>Hewan Peliharaan</span></h1>
-            <p>Tambahkan dan kelola identitas hewan peliharaan Anda untuk keperluan pendaftaran pelayanan.</p>
-        </div>
-        <button type="button" class="pemilik-btn pemilik-btn-primary" onclick="openHewanModal()">
-            <i class="fa-solid fa-plus"></i>
-            <span>Tambah Hewan</span>
-        </button>
-    </div>
-
     @if (session('success'))
         <div class="pemilik-alert is-success">
             {{ session('success') }}
@@ -73,8 +62,12 @@
         <div class="pemilik-card-header">
             <div>
                 <h2>Daftar Hewan Saya</h2>
-                <p>Total: {{ $daftarHewan->count() }} hewan terdaftar</p>
+                <p>Total {{ $daftarHewan->count() }} hewan terdaftar. Tambahkan dan kelola identitas hewan peliharaan Anda untuk keperluan pendaftaran pelayanan.</p>
             </div>
+            <button type="button" class="pemilik-btn pemilik-btn-primary" onclick="openHewanModal()">
+                <i class="fa-solid fa-plus"></i>
+                <span>Tambah Hewan</span>
+            </button>
         </div>
 
         @if ($daftarHewan->isEmpty())
