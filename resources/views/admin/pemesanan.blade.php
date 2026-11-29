@@ -37,12 +37,6 @@
             </header>
 
             <main class="admin-content">
-                <div class="admin-head">
-                    <div class="admin-head-info">
-                        <h1>Monitoring <span>Pemesanan Antrean</span></h1>
-                        <p>Pantau seluruh reservasi antrean pemilik hewan, status layanan, dan kelancaran operasional.</p>
-                    </div>
-                </div>
 
                 @if (session('success'))
                     <div class="pemilik-alert is-success" style="margin-bottom: 16px;">
@@ -85,7 +79,14 @@
                     </div>
                 </div>
 
-                <section class="admin-card">
+                <section class="admin-card verif-card">
+                    <div class="verif-card-head">
+                        <div>
+                            <h3>Daftar Reservasi Antrean</h3>
+                            <p>Pantau seluruh reservasi antrean pemilik hewan, status layanan, dan kelancaran operasional.</p>
+                        </div>
+                    </div>
+
                     <form method="GET" action="{{ route('admin.pemesanan.index') }}" class="admin-search-toolbar">
                         <div class="toolbar-search-input">
                             <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama pemilik, jenis hewan, atau nomor antrean..." class="form-control">
@@ -115,7 +116,7 @@
                         </div>
                     @else
                         <div class="admin-table-wrap">
-                            <table class="admin-table">
+                            <table class="admin-table verif-table pemesanan-admin-table">
                                 <thead>
                                     <tr>
                                         <th>Jadwal</th>
@@ -132,21 +133,22 @@
                                             <td>
                                                 @if ($p->jadwalPelayanan)
                                                     <strong>{{ $p->jadwalPelayanan->tanggal->format('d M Y') }}</strong>
-                                                    <div class="text-muted">{{ substr($p->jadwalPelayanan->waktu_mulai, 0, 5) }} - {{ substr($p->jadwalPelayanan->waktu_selesai, 0, 5) }} WIB</div>
+                                                    <small class="text-muted d-block">{{ substr($p->jadwalPelayanan->waktu_mulai, 0, 5) }} - {{ substr($p->jadwalPelayanan->waktu_selesai, 0, 5) }} WIB</small>
                                                 @else
                                                     -
                                                 @endif
                                             </td>
                                             <td>
                                                 <strong>{{ $p->user?->name ?? '-' }}</strong>
-                                                <div class="text-muted">{{ ucfirst($p->hewan?->jenis ?? '-') }}{{ $p->hewan?->ras ? ' (' . $p->hewan->ras . ')' : '' }}</div>
+                                                <small class="text-muted d-block">{{ ucfirst($p->hewan?->jenis ?? '-') }}{{ $p->hewan?->ras ? ' (' . $p->hewan->ras . ')' : '' }}</small>
                                             </td>
                                             <td>
-                                                @if ($p->pemesananLayanan->isNotEmpty())
-                                                    {{ $p->pemesananLayanan->map(fn($pl) => $pl->layanan?->nama)->filter()->join(', ') }}
-                                                @else
-                                                    Pelayanan Umum
-                                                @endif
+                                                @php
+                                                    $namaLayanan = $p->pemesananLayanan->isNotEmpty()
+                                                        ? $p->pemesananLayanan->map(fn($pl) => $pl->layanan?->nama)->filter()->join(', ')
+                                                        : 'Pelayanan Umum';
+                                                @endphp
+                                                <span class="pemesanan-layanan-text" title="{{ $namaLayanan }}">{{ $namaLayanan }}</span>
                                             </td>
                                             <td>
                                                 @if ($p->antrean->isNotEmpty())

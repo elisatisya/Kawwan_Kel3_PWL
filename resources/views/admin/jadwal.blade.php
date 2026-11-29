@@ -37,17 +37,6 @@
             </header>
 
             <main class="admin-content">
-                <div class="admin-head">
-                    <div class="admin-head-info">
-                        <h1>Jadwal <span>Pelayanan Puskeswan</span></h1>
-                        <p>Kelola jadwal praktik dokter hewan, kuota pelayanan, dan ketersediaan sesi kunjungan.</p>
-                    </div>
-                    <div class="admin-head-actions">
-                        <button type="button" class="btn btn-primary" onclick="openTambahJadwalModal()">
-                            <i class="fa-solid fa-plus"></i> Tambah Jadwal
-                        </button>
-                    </div>
-                </div>
 
                 @if (session('success'))
                     <div class="pemilik-alert is-success" style="margin-bottom: 16px;">
@@ -100,7 +89,17 @@
                     </div>
                 </div>
 
-                <section class="admin-card">
+                <section class="admin-card verif-card">
+                    <div class="verif-card-head">
+                        <div>
+                            <h3>Daftar Jadwal Praktik</h3>
+                            <p>Kelola jadwal praktik dokter hewan, kuota pelayanan, dan ketersediaan sesi kunjungan.</p>
+                        </div>
+                         <button type="button" class="btn btn-outline btn-sm" onclick="openTambahJadwalModal()">
+                            <i class="fa-solid fa-plus"></i> Tambah Jadwal
+                        </button>
+                    </div>
+
                     <form method="GET" action="{{ route('admin.jadwal.index') }}" class="admin-search-toolbar">
                         <div class="toolbar-search-input">
                             <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama dokter atau tanggal (YYYY-MM-DD)..." class="form-control">
@@ -127,7 +126,7 @@
                         </div>
                     @else
                         <div class="admin-table-wrap">
-                            <table class="admin-table">
+                            <table class="admin-table verif-table jadwal-admin-table">
                                 <thead>
                                     <tr>
                                         <th>Tanggal</th>
@@ -136,7 +135,7 @@
                                         <th>Kuota</th>
                                         <th>Pemesanan</th>
                                         <th>Status</th>
-                                        <th style="text-align: right;">Aksi</th>
+                                        <th>Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -159,7 +158,7 @@
                                                 </form>
                                             </td>
                                             <td>
-                                                <div class="admin-actions-cell" style="justify-content: flex-end;">
+                                                <div class="admin-actions-cell">
                                                     <button type="button"
                                                             class="btn-icon-action is-edit"
                                                             title="Edit Jadwal"

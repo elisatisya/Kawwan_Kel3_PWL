@@ -59,20 +59,26 @@
 
             <main class="admin-content">
 {{-- Header Sambutan --}}
-    <div class="admin-head">
-        <div class="admin-head-info">
-            <h1>Halo, <span>{{ auth()->user()->name }}</span></h1>
-            <p>Ringkasan data operasional sistem KAWWAN dan antrean verifikasi pengguna.</p>
-        </div>
-        <div class="admin-head-actions">
-            <a href="{{ route('admin.verifikasi.index') }}" class="btn btn-primary">
-                <i class="fa-solid fa-user-check"></i> Kelola Verifikasi
+<section class="pemilik-hero-banner">
+    <div class="pemilik-welcome-text">
+        <span class="pemilik-welcome-tag"><i class="fa-solid fa-user-shield"></i> Panel Administrator</span>
+        <h1>Halo, {{ auth()->user()->name }}</h1>
+        <p>Ringkasan data operasional sistem KAWWAN dan antrean verifikasi pengguna.</p>
+        <div class="pemilik-welcome-actions" style="margin-top: 18px;">
+            <a href="{{ route('admin.verifikasi.index') }}" class="pemilik-btn pemilik-btn-primary">
+                <i class="fa-solid fa-user-check"></i>
+                <span>Kelola Verifikasi</span>
             </a>
-            <a href="{{ route('admin.pengguna.index') }}" class="btn btn-outline">
-                <i class="fa-solid fa-user-plus"></i> Tambah Petugas
+            <a href="{{ route('admin.pengguna.index') }}" class="pemilik-btn pemilik-btn-outline">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>Tambah Petugas</span>
             </a>
         </div>
     </div>
+    <div class="pemilik-hero-visual">
+        <img src="{{ asset('images/klinik-hewan.png') }}" alt="Ilustrasi Klinik Hewan KAWWAN">
+    </div>
+</section>
 
     {{-- Banner Peringatan Verifikasi Tertunda --}}
     @if ($stat['menunggu_verifikasi'] > 0)
@@ -174,7 +180,7 @@
             </div>
         @else
             <div class="admin-table-wrap">
-                <table class="admin-table">
+                <table class="admin-table verif-table dash-table">
                     <thead>
                         <tr>
                             <th>Pemohon</th>
@@ -182,7 +188,7 @@
                             <th>Kontak</th>
                             <th>Alamat Domisili</th>
                             <th>Waktu Registrasi</th>
-                            <th style="text-align: right;">Aksi Verifikasi</th>
+                            <th>Aksi Verifikasi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -219,7 +225,7 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <div class="admin-actions-cell" style="justify-content: flex-end;">
+                                    <div class="admin-actions-cell">
                                         {{-- Tombol Setujui Langsung (Eye-Catching Confirm) --}}
                                         <form id="formApproveUser_{{ $user->id }}" action="{{ route('admin.verifikasi.approve', $user) }}" method="POST" class="d-inline">
                                             @csrf
@@ -295,7 +301,7 @@
             </div>
         @else
             <div class="admin-table-wrap">
-                <table class="admin-table">
+                <table class="admin-table verif-table dash-table">
                     <thead>
                         <tr>
                             <th>Waktu Pelayanan</th>
