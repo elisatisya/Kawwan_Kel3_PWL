@@ -45,13 +45,6 @@
             <main class="pemilik-main">
 <div class="pemilik-container">
 
-    <div class="pemilik-page-head">
-        <div>
-            <h1>Pemesanan <span>Antrean Pelayanan</span></h1>
-            <p>Daftarkan hewan peliharaan Anda pada jadwal pelayanan, pilih layanan, dan pantau nomor antrean serta status pembayaran.</p>
-        </div>
-    </div>
-
     @if (session('success'))
         <div class="pemilik-alert is-success">
             {{ session('success') }}
@@ -94,7 +87,7 @@
         <div class="pemilik-card-header">
             <div>
                 <h2>Buat Pemesanan Baru</h2>
-                <p>Pilih hewan peliharaan, jadwal pelayanan yang tersedia, dan layanan yang dibutuhkan</p>
+                <p>Daftarkan hewan peliharaan Anda pada jadwal pelayanan, pilih layanan, lalu pantau nomor antrean dan status pembayaran.</p>
             </div>
         </div>
 
@@ -206,7 +199,7 @@
             </div>
         @else
             <div class="pemilik-table-wrap">
-                <table class="pemilik-table">
+                <table class="pemilik-table pemesanan-pemilik-table">
                     <thead>
                         <tr>
                             <th>Jadwal</th>
@@ -215,7 +208,7 @@
                             <th>Nomor Antrean</th>
                             <th>Status Booking</th>
                             <th>Pembayaran</th>
-                            <th>Aksi / Konfirmasi Bayar</th>
+                            <th>Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -242,9 +235,8 @@
                                 </td>
                                 <td>
                                     @if ($p->pemesananLayanan->isNotEmpty())
-                                        @foreach ($p->pemesananLayanan as $pl)
-                                            <div>{{ $pl->layanan?->nama ?? '-' }}</div>
-                                        @endforeach
+                                        @php $namaLayanan = $p->pemesananLayanan->map(fn ($pl) => $pl->layanan?->nama)->filter()->join(', '); @endphp
+                                        <span class="pemesanan-layanan-text" title="{{ $namaLayanan }}">{{ $namaLayanan }}</span>
                                         <div class="pemilik-text-muted">
                                             Total: Rp {{ number_format($totalBiaya, 0, ',', '.') }}
                                         </div>
@@ -282,7 +274,7 @@
                                         @else
                                             <span class="pemilik-badge is-menunggu">Ditolak</span>
                                             @if ($bayar->catatan)
-                                                <div class="pemilik-text-muted">Alasan: {{ $bayar->catatan }}</div>
+                                                <div class="pemilik-text-muted pemesanan-alasan" title="{{ $bayar->catatan }}">Alasan: {{ $bayar->catatan }}</div>
                                             @endif
                                         @endif
                                         <div class="pemilik-text-muted">

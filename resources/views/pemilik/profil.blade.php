@@ -45,13 +45,6 @@
             <main class="pemilik-main">
 <div class="pemilik-container">
 
-    <div class="pemilik-page-head">
-        <div>
-            <h1>Profil <span>Saya</span></h1>
-            <p>Kelola informasi pribadi dan keamanan akun Pemilik Hewan Anda.</p>
-        </div>
-    </div>
-
     @php $editing = $errors->any(); @endphp
 
     @if (session('success'))
@@ -92,8 +85,8 @@
                 <section class="pemilik-card">
                     <div class="pemilik-card-header">
                         <div>
-                            <h2>Informasi Pribadi</h2>
-                            <p>Data akun yang tampil di sistem KAWWAN.</p>
+                            <h2><i class="fa-regular fa-id-card"></i> Informasi Pribadi</h2>
+                            <p>Kelola informasi pribadi dan keamanan akun Pemilik Hewan Anda. Data ini tampil di sistem KAWWAN.</p>
                         </div>
                     </div>
 
@@ -128,7 +121,7 @@
                 <section class="pemilik-card profil-edit-only">
                     <div class="pemilik-card-header">
                         <div>
-                            <h2>Ubah Password</h2>
+                            <h2><i class="fa-solid fa-lock"></i> Ubah Password</h2>
                             <p>Kosongkan jika tidak ingin mengganti password.</p>
                         </div>
                     </div>
