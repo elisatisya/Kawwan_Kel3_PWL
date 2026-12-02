@@ -109,7 +109,7 @@
                          data-search-url="{{ route('kader.artikel.search-api') }}"
                          data-import-url="{{ route('kader.artikel.import') }}"
                          data-csrf="{{ csrf_token() }}"
-                         data-default-img="{{ asset('images/default-artikel.png') }}">
+                         data-default-img="{{ asset('images/klinik-hewan.png') }}">
 
                     <div class="kader-head">
                         <h3>Pencarian Artikel dari NewsData.io</h3>
@@ -173,7 +173,7 @@
                                         @php
                                             $thumb = $artikel->gambar
                                                 ? (str_starts_with($artikel->gambar, 'http') ? $artikel->gambar : asset('storage/' . $artikel->gambar))
-                                                : asset('images/default-artikel.png');
+                                                : asset('images/klinik-hewan.png');
                                             $sumberLabel = $artikel->sumber ?: (parse_url($artikel->link, PHP_URL_HOST) ?: 'Sumber Eksternal');
                                         @endphp
                                         <tr>
@@ -183,7 +183,7 @@
                                                     <img src="{{ $thumb }}"
                                                          alt="{{ $artikel->judul }}"
                                                          class="kawwan-saved-thumb"
-                                                         data-fallback-src="{{ asset('images/default-artikel.png') }}">
+                                                         data-fallback-src="{{ asset('images/klinik-hewan.png') }}">
                                                     <div class="kawwan-saved-meta">
                                                         <a href="{{ $artikel->link }}"
                                                            target="_blank"
