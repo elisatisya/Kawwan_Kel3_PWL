@@ -1109,7 +1109,7 @@ function initKaderArtikelApi() {
     const searchUrl = panel.dataset.searchUrl;
     const importUrl = panel.dataset.importUrl;
     const csrfToken = panel.dataset.csrf;
-    const defaultImg = panel.dataset.defaultImg || '/images/default-artikel.png';
+        const defaultImg = panel.dataset.defaultImg || '/images/klinik-hewan.png';
 
     const keywordInput = document.getElementById('api-keyword');
     const searchBtn = document.getElementById('btn-search-api');
@@ -1133,9 +1133,13 @@ function initKaderArtikelApi() {
         statusEl.className = 'kawwan-api-status is-visible is-' + type;
     };
 
+    let nomorPencarian = 0;
+
     async function cariArtikel(keyword) {
         const q = String(keyword || '').trim() || 'kesehatan hewan';
         keywordInput.value = q;
+
+        const idPencarian = ++nomorPencarian;
 
         searchBtn.disabled = true;
         setStatus('Mengambil data artikel dari NewsData.io...', 'loading');
@@ -1147,11 +1151,17 @@ function initKaderArtikelApi() {
             });
             const json = await res.json();
 
+            if (idPencarian !== nomorPencarian) {
+                return;
+            }
+
             if (!res.ok) {
                 throw new Error(json.message || 'Gagal mengambil artikel dari API.');
             }
 
-            const items = Array.isArray(json.data) ? json.data : [];
+            const items = (Array.isArray(json.data) ? json.data : [])
+                .filter((item, i, semua) => semua.findIndex((x) => x.link === item.link) === i);
+
             if (!items.length) {
                 setStatus('Artikel tidak ditemukan untuk kata kunci tersebut. Coba topik lain.', 'empty');
                 return;
