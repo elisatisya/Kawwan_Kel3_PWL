@@ -23,13 +23,13 @@
             <div class="kawwan-dialog-header">
                 <span class="kawwan-dialog-tag" id="kawwanConfirmTag">Konfirmasi</span>
                 <h3 class="kawwan-dialog-title" id="kawwanConfirmTitle">Konfirmasi Tindakan</h3>
+                <button type="button" class="pemilik-modal-close kawwan-dialog-close" id="kawwanConfirmCancelBtn" title="Tutup" aria-label="Tutup">&times;</button>
             </div>
             <div class="kawwan-dialog-body">
                 <p class="kawwan-dialog-desc" id="kawwanConfirmMessage">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
                 <div class="kawwan-dialog-box" id="kawwanConfirmDetail" style="display: none;"></div>
             </div>
             <div class="kawwan-dialog-actions">
-                <button type="button" class="btn btn-outline btn-sm" id="kawwanConfirmCancelBtn">Batal</button>
                 <button type="button" class="btn btn-primary btn-sm" id="kawwanConfirmOkBtn">Lanjutkan</button>
             </div>
         </div>
@@ -45,7 +45,10 @@
                     <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>{{ 'Verifikasi Pengguna' }}</h2>
+                    <div class="topbar-title-group">
+                        <h2>Verifikasi Pengguna</h2>
+                        <p class="topbar-sub">Validasi identitas (NIK) dan kelayakan pendaftar akun layanan kesehatan hewan.</p>
+                    </div>
                 </div>
 
                 <div class="admin-user">
@@ -155,10 +158,17 @@
                 </select>
             </div>
 
+<<<<<<< HEAD
             <button type="submit" class="btn btn-primary btn-sm">Cari</button>
             @if($search !== '' || $roleFilter !== 'semua' || $statusFilter !== 'semua')
                 <a href="{{ route('admin.verifikasi.index') }}" class="btn btn-outline btn-sm">Reset</a>
             @endif
+=======
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <a href="{{ route('admin.verifikasi.index') }}" class="booking-btn booking-btn-reset-icon" title="Reset Filter" aria-label="Reset Filter">
+                <i class="fa-solid fa-xmark"></i>
+            </a>
+>>>>>>> 0c38622 (memperbaiki tampilan agar konsisten)
         </form>
 
         {{-- Tabel Data Verifikasi --}}
@@ -223,29 +233,29 @@
                                     <span class="admin-date-text" title="{{ $user->created_at ? $user->created_at->diffForHumans() : '' }}">{{ $user->created_at ? $user->created_at->format('d M Y') : '-' }}</span>
                                 </td>
                                 <td>
-                                    <div class="admin-actions-cell">
-                                        @if($user->status !== \App\Models\User::STATUS_AKTIF)
-                                            <button type="button" class="btn-action is-approve" onclick="confirmApprove('{{ $user->id }}', '{{ addslashes($user->name) }}')" title="Setujui Verifikasi">
-                                                Setujui
-                                            </button>
-                                        @endif
-
-                                        @if($user->status === \App\Models\User::STATUS_MENUNGGU)
-                                            <button type="button" class="btn-action is-reject" onclick="openRejectModal('{{ $user->id }}', '{{ addslashes($user->name) }}', '{{ $user->nik }}')" title="Tolak Verifikasi">
-                                                Tolak
-                                            </button>
-                                        @endif
-
-                                        @if($user->id !== auth()->id())
-                                            <form id="formToggleVerifikasi_{{ $user->id }}" action="{{ route('admin.verifikasi.toggle', $user) }}" method="POST" class="d-inline">
-                                                @csrf
-                                                <button type="button" class="btn-action {{ $user->status === \App\Models\User::STATUS_AKTIF ? 'is-deactivate' : 'is-activate' }}" onclick="confirmToggleVerifikasi('{{ $user->id }}', '{{ addslashes($user->name) }}', '{{ $user->status }}')">
-                                                    {{ $user->status === \App\Models\User::STATUS_AKTIF ? 'Nonaktifkan' : 'Aktifkan' }}
-                                                </button>
-                                            </form>
-                                        @endif
-
-                                        <button type="button" class="btn-action is-detail" onclick="openDetailModal('{{ $user->id }}')" title="Lihat Detail">
+                                    @php
+                                        $verifPayload = [
+                                            'id' => $user->id,
+                                            'name' => $user->name,
+                                            'nik' => $user->nik ?? '-',
+                                            'status' => $user->status,
+                                            'is_self' => $user->id === auth()->id(),
+                                            'can_approve' => $user->status !== \App\Models\User::STATUS_AKTIF,
+                                            'can_reject' => $user->status === \App\Models\User::STATUS_MENUNGGU,
+                                            'toggle_url' => route('admin.verifikasi.toggle', $user),
+                                        ];
+                                    @endphp
+                                    @if($user->id !== auth()->id())
+                                        <form id="formToggleVerifikasi_{{ $user->id }}" action="{{ route('admin.verifikasi.toggle', $user) }}" method="POST" hidden>
+                                            @csrf
+                                        </form>
+                                    @endif
+                                    <div class="booking-actions">
+                                        <button type="button"
+                                                class="booking-action-btn booking-action-pay"
+                                                onclick="openAdminVerifDetailModal(this)"
+                                                data-user='@json($verifPayload)'>
+                                            <i class="fa-solid fa-eye"></i>
                                             Detail
                                         </button>
                                     </div>
@@ -288,7 +298,6 @@
                     </div>
                 </div>
                 <div class="admin-modal-foot">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="closeApproveModal()">Batal</button>
                     <button type="submit" class="btn btn-primary btn-sm">Ya, Setujui Verifikasi</button>
                 </div>
             </form>
@@ -323,7 +332,6 @@
                     </div>
                 </div>
                 <div class="admin-modal-foot">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="closeRejectModal()">Batal</button>
                     <button type="submit" class="btn btn-danger btn-sm">Konfirmasi Tolak Verifikasi</button>
                 </div>
             </form>
@@ -340,9 +348,7 @@
             <div class="admin-modal-body" id="modalDetailContent">
                 <div class="admin-modal-loading">Memuat data pengguna...</div>
             </div>
-            <div class="admin-modal-foot">
-                <button type="button" class="btn btn-outline btn-sm" onclick="closeDetailModal()">Tutup</button>
-            </div>
+            <div id="adminVerifModalActions" class="admin-modal-actions-wrap" hidden></div>
         </div>
     </div>
             </main>
@@ -479,6 +485,61 @@
         } catch (e) {
             content.innerHTML = `<div class="admin-alert is-error">Gagal mengambil data pengguna: ${e.message}</div>`;
         }
+    }
+
+    function openAdminVerifDetailModal(triggerBtn) {
+        let u = {};
+        try {
+            u = JSON.parse(triggerBtn.getAttribute('data-user') || '{}');
+        } catch {
+            return;
+        }
+
+        openDetailModal(u.id);
+
+        const actionsWrap = document.getElementById('adminVerifModalActions');
+        if (!actionsWrap) return;
+
+        const buttons = [];
+        if (u.can_approve) {
+            buttons.push(`<button type="button" class="kader-modal-btn is-success" data-act="approve"><i class="fa-solid fa-check"></i> Setujui Verifikasi</button>`);
+        }
+        if (u.can_reject) {
+            buttons.push(`<button type="button" class="kader-modal-btn is-danger-outline" data-act="reject"><i class="fa-solid fa-xmark"></i> Tolak Verifikasi</button>`);
+        }
+        if (!u.is_self) {
+            const isAktif = u.status === 'aktif';
+            buttons.push(`<button type="button" class="kader-modal-btn ${isAktif ? 'is-warning' : 'is-primary'}" data-act="toggle"><i class="fa-solid fa-power-off"></i> ${isAktif ? 'Nonaktifkan Akun' : 'Aktifkan Akun'}</button>`);
+        }
+
+        if (!buttons.length) {
+            actionsWrap.hidden = true;
+            actionsWrap.innerHTML = '';
+            return;
+        }
+
+        actionsWrap.hidden = false;
+        actionsWrap.innerHTML = `
+            <div class="kader-detail-section" style="margin-bottom: 0;">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-sliders"></i> Tindakan Verifikasi &amp; Status Akun</h3>
+                </div>
+                <div class="kader-status-actions">${buttons.join('')}</div>
+            </div>
+        `;
+
+        actionsWrap.querySelector('[data-act="approve"]')?.addEventListener('click', () => {
+            closeDetailModal();
+            confirmApprove(u.id, u.name);
+        });
+        actionsWrap.querySelector('[data-act="reject"]')?.addEventListener('click', () => {
+            closeDetailModal();
+            openRejectModal(u.id, u.name, u.nik);
+        });
+        actionsWrap.querySelector('[data-act="toggle"]')?.addEventListener('click', () => {
+            closeDetailModal();
+            confirmToggleVerifikasi(u.id, u.name, u.status);
+        });
     }
 
     function closeDetailModal() {

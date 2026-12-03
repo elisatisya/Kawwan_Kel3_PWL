@@ -64,7 +64,10 @@
                     <button class="dokter-menu-toggle" id="dokterMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>{{ isset($dokter) ? 'Tambah Jadwal' : 'Jadwal Pelayanan' }}</h2>
+                    <div class="topbar-title-group">
+                        <h2>{{ isset($dokter) ? 'Tambah Jadwal' : 'Jadwal Praktik Dokter' }}</h2>
+                        <p class="topbar-sub">Pantau jadwal praktik dokter, layanan, dan kuota pelayanan.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('kader.profil') }}" class="dokter-user" title="Buka halaman profil">
@@ -184,11 +187,6 @@
     @endif
 
     <section class="dokter-card jadwal-kader">
-
-        <div class="kader-head">
-            <h3>Jadwal Praktik Dokter</h3>
-            <p>Pantau jadwal praktik dokter, layanan, dan kuota pelayanan.</p>
-        </div>
 
         @if ($jadwal->isEmpty())
             <div class="jadwal-empty">

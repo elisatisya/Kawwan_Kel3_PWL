@@ -630,13 +630,13 @@ function ensureKawwanOverlayDOM() {
                 <div class="kawwan-dialog-header">
                     <span class="kawwan-dialog-tag" id="kawwanConfirmTag">Konfirmasi</span>
                     <h3 class="kawwan-dialog-title" id="kawwanConfirmTitle">Konfirmasi Tindakan</h3>
+                    <button type="button" class="pemilik-modal-close kawwan-dialog-close" id="kawwanConfirmCancelBtn" title="Tutup" aria-label="Tutup">&times;</button>
                 </div>
                 <div class="kawwan-dialog-body">
                     <p class="kawwan-dialog-desc" id="kawwanConfirmMessage">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
                     <div class="kawwan-dialog-box" id="kawwanConfirmDetail" style="display: none;"></div>
                 </div>
                 <div class="kawwan-dialog-actions">
-                    <button type="button" class="btn btn-outline btn-sm" id="kawwanConfirmCancelBtn">Batal</button>
                     <button type="button" class="btn btn-primary btn-sm" id="kawwanConfirmOkBtn">Lanjutkan</button>
                 </div>
             </div>
@@ -721,7 +721,10 @@ window.kawwanConfirm = function ({
         detailEl.style.display = 'none';
     }
 
-    cancelBtn.textContent = cancelText;
+    cancelBtn.className = 'pemilik-modal-close kawwan-dialog-close';
+    cancelBtn.innerHTML = '&times;';
+    cancelBtn.title = cancelText;
+    cancelBtn.setAttribute('aria-label', cancelText);
     okBtn.textContent = confirmText;
 
     if (type === 'danger') {
@@ -1193,12 +1196,6 @@ function initKaderArtikelApi() {
                         <p class="kawwan-article-excerpt">${escapeHtml(ringkasanText)}${ringkasanText.length >= 120 ? '...' : ''}</p>
                     </div>
                     <div class="kawwan-article-footer">
-                        <select id="kat-${idx}" class="kawwan-select" aria-label="Pilih kategori artikel">
-                            <option value="Kesehatan">Kesehatan</option>
-                            <option value="Vaksinasi">Vaksinasi</option>
-                            <option value="Perawatan">Perawatan</option>
-                            <option value="Nutrisi">Nutrisi</option>
-                        </select>
                         <button type="button"
                                 id="btn-imp-${idx}"
                                 class="kawwan-btn-primary kawwan-btn-import ${item.sudah_diimpor ? 'is-imported' : ''}"
@@ -1222,7 +1219,14 @@ function initKaderArtikelApi() {
 
                 if (!item.sudah_diimpor) {
                     const btn = card.querySelector(`#btn-imp-${idx}`);
-                    const select = card.querySelector(`#kat-${idx}`);
+                    const qLower = q.toLowerCase();
+                    const inferredKategori = qLower.includes('vaksin') || qLower.includes('rabies')
+                        ? 'Vaksinasi'
+                        : qLower.includes('nutrisi') || qLower.includes('makan')
+                            ? 'Nutrisi'
+                            : qLower.includes('rawat')
+                                ? 'Perawatan'
+                                : 'Kesehatan';
 
                     btn.addEventListener('click', async () => {
                         btn.disabled = true;
@@ -1242,7 +1246,7 @@ function initKaderArtikelApi() {
                                     sumber: item.sumber || null,
                                     ringkasan: item.ringkasan || null,
                                     gambar: item.gambar || null,
-                                    kategori: select ? select.value : 'Kesehatan',
+                                    kategori: inferredKategori,
                                     status: 'published',
                                 }),
                             });
@@ -1297,7 +1301,84 @@ function initKaderArtikelApi() {
    ============================================================ */
 function openHewanModal() {
     const modal = document.getElementById('modalHewan');
+    const form = document.getElementById('formModalHewan');
     if (!modal) return;
+
+    if (form) {
+        form.action = modal.dataset.storeUrl || form.action;
+        const methodInput = document.getElementById('modalHewanMethod');
+        if (methodInput) methodInput.value = 'POST';
+        document.getElementById('modalHewanTitle').textContent = 'Tambah Hewan Baru';
+        document.getElementById('modalHewanDesc').textContent = 'Lengkapi data dasar hewan peliharaan Anda.';
+        document.getElementById('modalHewanSubmitBtn').textContent = 'Simpan Hewan';
+
+        const jenisEl = document.getElementById('jenis');
+        const lainnyaEl = document.getElementById('jenis_lainnya');
+        const lainnyaGroup = document.getElementById('jenisLainnyaGroup');
+        if (jenisEl) jenisEl.value = '';
+        if (lainnyaEl) {
+            lainnyaEl.value = '';
+            lainnyaEl.required = false;
+        }
+        if (lainnyaGroup) lainnyaGroup.hidden = true;
+        if (document.getElementById('ras')) document.getElementById('ras').value = '';
+        if (document.getElementById('jenis_kelamin')) document.getElementById('jenis_kelamin').value = '';
+        if (document.getElementById('tanggal_lahir')) document.getElementById('tanggal_lahir').value = '';
+    }
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+}
+
+function openEditHewanModal(triggerBtn) {
+    const modal = document.getElementById('modalHewan');
+    const form = document.getElementById('formModalHewan');
+    if (!modal || !form || !triggerBtn) return;
+
+    let data = {};
+    try {
+        data = JSON.parse(triggerBtn.getAttribute('data-hewan') || '{}');
+    } catch {
+        return;
+    }
+
+    form.action = data.update_url || '';
+    const methodInput = document.getElementById('modalHewanMethod');
+    if (methodInput) methodInput.value = 'PUT';
+    document.getElementById('modalHewanTitle').textContent = 'Edit Data Hewan';
+    document.getElementById('modalHewanDesc').textContent = 'Perbarui informasi hewan peliharaan yang dipilih.';
+    document.getElementById('modalHewanSubmitBtn').textContent = 'Simpan Perubahan';
+
+    const jenisStandar = ['Kucing', 'Anjing', 'Kelinci', 'Burung'];
+    const jenisSelect = document.getElementById('jenis');
+    const lainnyaGroup = document.getElementById('jenisLainnyaGroup');
+    const lainnyaInput = document.getElementById('jenis_lainnya');
+    const rawJenis = String(data.jenis || '').trim();
+    const matched = jenisStandar.find((j) => j.toLowerCase() === rawJenis.toLowerCase());
+
+    if (jenisSelect) {
+        if (matched) {
+            jenisSelect.value = matched;
+            if (lainnyaGroup) lainnyaGroup.hidden = true;
+            if (lainnyaInput) {
+                lainnyaInput.value = '';
+                lainnyaInput.required = false;
+            }
+        } else if (rawJenis) {
+            jenisSelect.value = 'Lainnya';
+            if (lainnyaGroup) lainnyaGroup.hidden = false;
+            if (lainnyaInput) {
+                lainnyaInput.value = rawJenis.toLowerCase() === 'lainnya' ? '' : rawJenis;
+                lainnyaInput.required = true;
+            }
+        }
+    }
+
+    if (document.getElementById('ras')) document.getElementById('ras').value = data.ras || '';
+    if (document.getElementById('jenis_kelamin')) document.getElementById('jenis_kelamin').value = data.jenis_kelamin || '';
+    if (document.getElementById('tanggal_lahir')) document.getElementById('tanggal_lahir').value = data.tanggal_lahir || '';
+
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -1317,6 +1398,7 @@ function closeHewanModal() {
 }
 
 window.openHewanModal = openHewanModal;
+window.openEditHewanModal = openEditHewanModal;
 window.closeHewanModal = closeHewanModal;
 
 document.addEventListener('keydown', (e) => {
@@ -1490,3 +1572,892 @@ document.addEventListener('keydown', (e) => {
         closeBayarModal();
     }
 });
+
+
+/* ============================================================
+   MODAL DETAIL PEMESANAN, PEMBAYARAN & AKSI (ROLE KADER)
+   ============================================================ */
+function openKaderDetailModal(triggerBtn) {
+    const modal = document.getElementById('kaderDetailModal');
+    if (!modal || !triggerBtn) return;
+
+    let data = null;
+    try {
+        data = JSON.parse(triggerBtn.getAttribute('data-detail') || '{}');
+    } catch {
+        return;
+    }
+
+    // 1. Informasi Pemesanan
+    const statusBadge = document.getElementById('kdStatusBadge');
+    if (statusBadge) {
+        statusBadge.textContent = data.status_label || '-';
+        statusBadge.className = 'booking-status booking-status-' + (data.status || 'menunggu');
+    }
+
+    document.getElementById('kdPemilik').textContent = data.pemilik || '-';
+    document.getElementById('kdHewan').textContent = data.hewan || '-';
+    document.getElementById('kdJadwal').textContent = `${data.tanggal || '-'} · ${data.waktu || '-'}`;
+    document.getElementById('kdLayanan').textContent = Array.isArray(data.layanan) && data.layanan.length
+        ? data.layanan.join(', ')
+        : 'Pelayanan Umum';
+    document.getElementById('kdAntrean').textContent = Array.isArray(data.antrean) && data.antrean.length
+        ? data.antrean.join(', ')
+        : 'Belum diterbitkan';
+
+    // 2. Informasi & Aksi Pembayaran
+    const pay = data.pembayaran;
+    const payBadge = document.getElementById('kdPayBadge');
+    const payEmpty = document.getElementById('kdPayEmpty');
+    const payContent = document.getElementById('kdPayContent');
+    const proofWrap = document.getElementById('kdProofWrap');
+    const proofLink = document.getElementById('kdProofLink');
+    const proofImg = document.getElementById('kdProofImg');
+    const rejectNote = document.getElementById('kdPayRejectNote');
+    const payActionsWrap = document.getElementById('kdPayActionsWrap');
+    const verifyForm = document.getElementById('kdVerifyForm');
+    const rejectForm = document.getElementById('kdRejectForm');
+    const rejectTextarea = document.getElementById('kdRejectCatatan');
+
+    if (rejectForm) rejectForm.hidden = true;
+    if (rejectTextarea) rejectTextarea.value = '';
+
+    if (!pay) {
+        payBadge.textContent = 'Belum Dibayar';
+        payBadge.className = 'booking-payment-label booking-unpaid';
+        payEmpty.hidden = false;
+        payContent.hidden = true;
+    } else {
+        payEmpty.hidden = true;
+        payContent.hidden = false;
+
+        if (pay.status === 'lunas') {
+            payBadge.textContent = 'Lunas';
+            payBadge.className = 'booking-payment-label booking-paid';
+        } else if (pay.status === 'menunggu_verifikasi') {
+            payBadge.textContent = 'Menunggu Verifikasi';
+            payBadge.className = 'booking-payment-label booking-unpaid';
+        } else {
+            payBadge.textContent = 'Ditolak';
+            payBadge.className = 'booking-payment-label booking-unpaid';
+        }
+
+        document.getElementById('kdPayJumlah').textContent = pay.jumlah || '-';
+        document.getElementById('kdPayMetode').textContent = pay.metode || '-';
+        document.getElementById('kdPayWaktu').textContent = pay.dibayar_at || '-';
+
+        if (pay.bukti_url) {
+            proofWrap.hidden = false;
+            proofLink.href = pay.bukti_url;
+            proofImg.src = pay.bukti_url;
+        } else {
+            proofWrap.hidden = true;
+            proofLink.href = '#';
+            proofImg.removeAttribute('src');
+        }
+
+        if (pay.status === 'ditolak' && pay.catatan) {
+            rejectNote.hidden = false;
+            rejectNote.textContent = 'Alasan penolakan: ' + pay.catatan;
+        } else {
+            rejectNote.hidden = true;
+            rejectNote.textContent = '';
+        }
+
+        if (pay.status === 'menunggu_verifikasi') {
+            payActionsWrap.hidden = false;
+            verifyForm.action = pay.verifikasi_url || '';
+            rejectForm.action = pay.tolak_url || '';
+        } else {
+            payActionsWrap.hidden = true;
+        }
+    }
+
+    // 3. Tindakan Status Booking (Verifikasi Pesanan, Batalkan)
+    const statusSection = document.getElementById('kdStatusActionsSection');
+    const statusActions = document.getElementById('kdStatusActions');
+    const transisiEntries = Object.entries(data.transisi || {});
+    const csrf = statusActions?.dataset.csrf || '';
+
+    statusActions.innerHTML = '';
+
+    if (transisiEntries.length > 0 && data.status_url) {
+        statusSection.hidden = false;
+
+        transisiEntries.forEach(([kode, label]) => {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = data.status_url;
+
+            const confirmMsg = kode === 'dibatalkan'
+                ? 'Yakin ingin membatalkan pemesanan ini?'
+                : 'Verifikasi pesanan ini dan terbitkan nomor antrean sekarang?';
+
+            form.addEventListener('submit', (e) => {
+                if (form.dataset.confirmed === 'true') {
+                    return;
+                }
+                e.preventDefault();
+                const dialogType = kode === 'dibatalkan' ? 'danger' : 'primary';
+                const dialogTitle = kode === 'dibatalkan'
+                    ? 'Batalkan Pemesanan'
+                    : 'Verifikasi Pesanan';
+                const okLabel = kode === 'dibatalkan'
+                    ? 'Ya, Batalkan'
+                    : 'Ya, Verifikasi';
+
+                window.kawwanConfirm({
+                    title: dialogTitle,
+                    message: confirmMsg,
+                    type: dialogType,
+                    confirmText: okLabel,
+                    cancelText: 'Tutup',
+                    onConfirm: () => {
+                        form.dataset.confirmed = 'true';
+                        form.submit();
+                    },
+                });
+            });
+
+            const btnClass = kode === 'dikonfirmasi'
+                ? 'kader-modal-btn is-primary'
+                : 'kader-modal-btn is-danger';
+
+            const iconClass = kode === 'dikonfirmasi'
+                ? 'fa-solid fa-check'
+                : 'fa-solid fa-ban';
+
+            form.innerHTML = `
+                <input type="hidden" name="_token" value="${csrf}">
+                <input type="hidden" name="_method" value="PATCH">
+                <input type="hidden" name="status" value="${kode}">
+                <button type="submit" class="${btnClass}">
+                    <i class="${iconClass}"></i>
+                    <span>${label}</span>
+                </button>
+            `;
+            statusActions.appendChild(form);
+        });
+    } else {
+        statusSection.hidden = true;
+    }
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeKaderDetailModal() {
+    const modal = document.getElementById('kaderDetailModal');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+}
+
+function toggleKaderRejectForm(forceState = null) {
+    const rejectForm = document.getElementById('kdRejectForm');
+    const textarea = document.getElementById('kdRejectCatatan');
+    if (!rejectForm) return;
+    const nextOpen = forceState !== null ? forceState : rejectForm.hidden;
+    rejectForm.hidden = !nextOpen;
+    if (nextOpen && textarea) {
+        textarea.focus();
+    }
+}
+
+window.openKaderDetailModal = openKaderDetailModal;
+window.closeKaderDetailModal = closeKaderDetailModal;
+window.toggleKaderRejectForm = toggleKaderRejectForm;
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('kaderDetailModal')?.classList.contains('is-open')) {
+        closeKaderDetailModal();
+    }
+});
+
+
+/* ============================================================
+   MODAL POPUP SEMUA ROLE: LAYANAN KADER, JADWAL/PEMERIKSAAN/RIWAYAT DOKTER
+   ============================================================ */
+function openTambahLayananModal() {
+    const modal = document.getElementById('modalLayananKader');
+    const form = document.getElementById('formLayananKaderModal');
+    if (!modal || !form) return;
+
+    form.action = modal.dataset.storeUrl || '';
+    document.getElementById('modalLayananMethod').value = 'POST';
+    document.getElementById('modalLayananKaderTitle').innerHTML = 'Tambah <span>Layanan</span>';
+    document.getElementById('modalLayananKaderDesc').textContent = 'Masukkan informasi, harga, dan dokter yang menangani layanan baru.';
+    document.getElementById('modalLayananSubmitBtn').innerHTML = '<i class="fa-solid fa-save"></i> <span>Simpan Layanan</span>';
+
+    document.getElementById('mlNama').value = '';
+    document.getElementById('mlDeskripsi').value = '';
+    document.getElementById('mlBiaya').value = '0';
+    document.getElementById('mlDurasi').value = '';
+    document.querySelectorAll('#mlDokterList input[type="checkbox"]').forEach((cb) => {
+        cb.checked = false;
+    });
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+}
+
+function openEditLayananModal(triggerBtn) {
+    const modal = document.getElementById('modalLayananKader');
+    const form = document.getElementById('formLayananKaderModal');
+    if (!modal || !form || !triggerBtn) return;
+
+    let data = {};
+    try {
+        data = JSON.parse(triggerBtn.getAttribute('data-layanan') || '{}');
+    } catch {
+        return;
+    }
+
+    form.action = data.update_url || '';
+    document.getElementById('modalLayananMethod').value = 'PUT';
+    document.getElementById('modalLayananKaderTitle').innerHTML = 'Edit <span>Layanan</span>';
+    document.getElementById('modalLayananKaderDesc').textContent = 'Perbarui informasi, harga, dan dokter yang menangani layanan.';
+    document.getElementById('modalLayananSubmitBtn').innerHTML = '<i class="fa-solid fa-save"></i> <span>Simpan Perubahan</span>';
+
+    document.getElementById('mlNama').value = data.nama || '';
+    document.getElementById('mlDeskripsi').value = data.deskripsi || '';
+    document.getElementById('mlBiaya').value = data.biaya ?? 0;
+    document.getElementById('mlDurasi').value = data.durasi_menit ?? '';
+
+    const selectedIds = Array.isArray(data.dokter_ids) ? data.dokter_ids.map(String) : [];
+    document.querySelectorAll('#mlDokterList input[type="checkbox"]').forEach((cb) => {
+        cb.checked = selectedIds.includes(String(cb.value));
+    });
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeLayananKaderModal() {
+    const modal = document.getElementById('modalLayananKader');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+}
+
+function openTambahJadwalDokterModal() {
+    const modal = document.getElementById('modalJadwalDokter');
+    const form = document.getElementById('formJadwalDokterModal');
+    if (!modal || !form) return;
+
+    form.action = modal.dataset.storeUrl || '';
+    document.getElementById('djFormMethod').value = 'POST';
+    document.getElementById('modalJadwalDokterTitle').innerHTML = 'Tambah <span>Jadwal Praktik</span>';
+    document.getElementById('modalJadwalDokterDesc').textContent = 'Tentukan tanggal, jam praktik, kuota, dan status ketersediaan.';
+    document.getElementById('djSubmitBtn').innerHTML = '<i class="fa-solid fa-save"></i> <span>Simpan Jadwal</span>';
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    document.getElementById('djTanggal').value = todayStr;
+    document.getElementById('djMulai').value = '08:00';
+    document.getElementById('djSelesai').value = '12:00';
+    document.getElementById('djKuota').value = '15';
+    document.getElementById('djStatus').value = 'tersedia';
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+}
+
+function openEditJadwalDokterModal(triggerBtn) {
+    const modal = document.getElementById('modalJadwalDokter');
+    const form = document.getElementById('formJadwalDokterModal');
+    if (!modal || !form || !triggerBtn) return;
+
+    let data = {};
+    try {
+        data = JSON.parse(triggerBtn.getAttribute('data-jadwal') || '{}');
+    } catch {
+        return;
+    }
+
+    form.action = data.update_url || '';
+    document.getElementById('djFormMethod').value = 'PUT';
+    document.getElementById('modalJadwalDokterTitle').innerHTML = 'Edit <span>Jadwal Praktik</span>';
+    document.getElementById('modalJadwalDokterDesc').textContent = 'Perbarui tanggal, jam praktik, kuota, atau status jadwal.';
+    document.getElementById('djSubmitBtn').innerHTML = '<i class="fa-solid fa-save"></i> <span>Simpan Perubahan</span>';
+
+    document.getElementById('djTanggal').value = data.tanggal || '';
+    document.getElementById('djMulai').value = data.waktu_mulai || '';
+    document.getElementById('djSelesai').value = data.waktu_selesai || '';
+    document.getElementById('djKuota').value = data.kuota ?? '';
+    document.getElementById('djStatus').value = data.status || 'tersedia';
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeJadwalDokterModal() {
+    const modal = document.getElementById('modalJadwalDokter');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+}
+
+function openPemeriksaanDokterModal(triggerBtn) {
+    const modal = document.getElementById('modalPemeriksaanDokter');
+    if (!modal || !triggerBtn) return;
+
+    let data = {};
+    try {
+        data = JSON.parse(triggerBtn.getAttribute('data-pemeriksaan') || '{}');
+    } catch {
+        return;
+    }
+
+    document.getElementById('dpModalNomor').textContent = data.nomor || '-';
+    const badge = document.getElementById('dpStatusBadge');
+    if (badge) {
+        badge.textContent = data.status_label || '-';
+        badge.className = 'dokter-badge is-' + (data.status || 'menunggu');
+    }
+
+    document.getElementById('dpHewan').textContent = data.hewan || '-';
+    document.getElementById('dpKelaminUmur').textContent = `${data.kelamin || '-'} · ${data.umur || '-'}`;
+    document.getElementById('dpPemilik').textContent = data.pemilik || '-';
+    document.getElementById('dpLayanan').textContent = data.layanan || '-';
+
+    const waitingBox = document.getElementById('dpWaitingKaderBox');
+    const mulaiWrap = document.getElementById('dpMulaiWrap');
+    const mulaiForm = document.getElementById('dpMulaiForm');
+    const simpanForm = document.getElementById('dpSimpanForm');
+    const selesaiWrap = document.getElementById('dpSelesaiWrap');
+
+    waitingBox.hidden = true;
+    mulaiWrap.hidden = true;
+    simpanForm.hidden = true;
+    selesaiWrap.hidden = true;
+
+    if (data.status === 'selesai') {
+        selesaiWrap.hidden = false;
+        const hasil = data.hasil || {};
+        document.getElementById('dpViewKeluhan').textContent = hasil.keluhan || '-';
+        document.getElementById('dpViewHasil').textContent = hasil.hasil_pemeriksaan || '-';
+        document.getElementById('dpViewTindakan').textContent = hasil.tindakan || '-';
+        document.getElementById('dpViewCatatan').textContent = hasil.catatan || '-';
+        const cetakLink = document.getElementById('dpCetakLink');
+        if (cetakLink) cetakLink.href = data.cetak_url || '#';
+    } else if (data.status === 'menunggu' && !['dikonfirmasi', 'sedang_dilayani'].includes(data.booking_status)) {
+        waitingBox.hidden = false;
+    } else {
+        if (data.status === 'menunggu') {
+            mulaiWrap.hidden = false;
+            mulaiForm.action = data.mulai_url || '';
+        }
+        simpanForm.hidden = false;
+        simpanForm.action = data.simpan_url || '';
+        const hasil = data.hasil || {};
+        document.getElementById('dpKeluhan').value = hasil.keluhan || '';
+        document.getElementById('dpHasil').value = hasil.hasil_pemeriksaan || '';
+        document.getElementById('dpTindakan').value = hasil.tindakan || '';
+        document.getElementById('dpCatatan').value = hasil.catatan || '';
+    }
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+}
+
+function closePemeriksaanDokterModal() {
+    const modal = document.getElementById('modalPemeriksaanDokter');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+}
+
+function openRiwayatDokterModal(triggerBtn) {
+    const modal = document.getElementById('modalRiwayatDokter');
+    if (!modal || !triggerBtn) return;
+
+    let data = {};
+    try {
+        data = JSON.parse(triggerBtn.getAttribute('data-riwayat') || '{}');
+    } catch {
+        return;
+    }
+
+    const esc = (str) => String(str ?? '-')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    document.getElementById('drModalHewan').textContent = data.hewan || '-';
+    document.getElementById('drPemilik').textContent = data.pemilik || '-';
+    document.getElementById('drTelepon').textContent = data.telepon || '-';
+    document.getElementById('drKelamin').textContent = data.kelamin || '-';
+    document.getElementById('drUmur').textContent = data.umur || '-';
+
+    const listEl = document.getElementById('drRecordsList');
+    listEl.innerHTML = '';
+
+    const records = Array.isArray(data.records) ? data.records : [];
+    if (!records.length) {
+        listEl.innerHTML = '<div class="kader-detail-empty">Belum ada catatan pemeriksaan untuk hewan ini.</div>';
+    } else {
+        records.forEach((r) => {
+            const card = document.createElement('div');
+            card.className = 'kader-detail-section';
+            const cetakBtn = r.cetak_url
+                ? `<a href="${esc(r.cetak_url)}" target="_blank" class="booking-action-btn booking-action-pay"><i class="fa-solid fa-print"></i> Cetak</a>`
+                : '';
+
+            card.innerHTML = `
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-regular fa-calendar"></i> ${esc(r.tanggal)}</h3>
+                    <div class="dr-record-head-actions">
+                        <span class="dokter-badge is-${esc(r.status)}">${esc(r.status_label)}</span>
+                        ${cetakBtn}
+                    </div>
+                </div>
+                <div class="kader-detail-grid">
+                    <div class="kader-detail-item is-full"><small>Keluhan</small><strong>${esc(r.keluhan)}</strong></div>
+                    <div class="kader-detail-item is-full"><small>Hasil Pemeriksaan</small><strong>${esc(r.hasil_pemeriksaan)}</strong></div>
+                    <div class="kader-detail-item is-full"><small>Tindakan</small><strong>${esc(r.tindakan)}</strong></div>
+                    <div class="kader-detail-item is-full"><small>Catatan</small><strong>${esc(r.catatan)}</strong></div>
+                </div>
+            `;
+            listEl.appendChild(card);
+        });
+    }
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeRiwayatDokterModal() {
+    const modal = document.getElementById('modalRiwayatDokter');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+}
+
+window.openTambahLayananModal = openTambahLayananModal;
+window.openEditLayananModal = openEditLayananModal;
+window.closeLayananKaderModal = closeLayananKaderModal;
+window.openTambahJadwalDokterModal = openTambahJadwalDokterModal;
+window.openEditJadwalDokterModal = openEditJadwalDokterModal;
+window.closeJadwalDokterModal = closeJadwalDokterModal;
+window.openPemeriksaanDokterModal = openPemeriksaanDokterModal;
+window.closePemeriksaanDokterModal = closePemeriksaanDokterModal;
+window.openRiwayatDokterModal = openRiwayatDokterModal;
+window.closeRiwayatDokterModal = closeRiwayatDokterModal;
+
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (document.getElementById('modalLayananKader')?.classList.contains('is-open')) closeLayananKaderModal();
+    if (document.getElementById('modalJadwalDokter')?.classList.contains('is-open')) closeJadwalDokterModal();
+    if (document.getElementById('modalPemeriksaanDokter')?.classList.contains('is-open')) closePemeriksaanDokterModal();
+    if (document.getElementById('modalRiwayatDokter')?.classList.contains('is-open')) closeRiwayatDokterModal();
+    [
+        'modalDetailArtikelKader',
+        'modalDetailLayananKader',
+        'modalDetailHewanPemilik',
+        'modalDetailPemesananPemilik',
+        'modalDetailJadwalPemilik',
+        'modalDetailJadwalDokter',
+        'modalDetailJadwalAdmin',
+        'modalDetailPemesananAdmin',
+    ].forEach((id) => {
+        if (document.getElementById(id)?.classList.contains('is-open')) closeKawwanModal(id);
+    });
+});
+
+
+/* ============================================================
+   MODAL DETAIL + AKSI TERPADU DI SEMUA ROLE
+   ============================================================ */
+function parseTriggerJson(triggerBtn, attrName) {
+    if (!triggerBtn) return null;
+    try {
+        return JSON.parse(triggerBtn.getAttribute(attrName) || '{}');
+    } catch {
+        return null;
+    }
+}
+
+function openKawwanModal(id) {
+    const modal = document.getElementById(id);
+    if (!modal) return;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeKawwanModal(id) {
+    const modal = document.getElementById(id);
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+}
+
+function openDetailArtikelKaderModal(triggerBtn) {
+    const data = parseTriggerJson(triggerBtn, 'data-artikel');
+    if (!data) return;
+
+    const badge = document.getElementById('daStatusBadge');
+    if (badge) {
+        badge.textContent = data.status_label || '-';
+        badge.className = 'kawwan-status-badge ' + (data.status === 'published' ? 'is-published' : 'is-draft');
+    }
+
+    document.getElementById('daJudul').textContent = data.judul || '-';
+    document.getElementById('daSumber').textContent = data.sumber || '-';
+    document.getElementById('daKategori').textContent = data.kategori || '-';
+    document.getElementById('daTanggal').textContent = data.tanggal || '-';
+    document.getElementById('daDeskripsi').textContent = data.deskripsi || '-';
+
+    const extLink = document.getElementById('daExternalLink');
+    if (extLink) extLink.href = data.link || '#';
+
+    const toggleForm = document.getElementById('daToggleForm');
+    const nextStatusInput = document.getElementById('daNextStatus');
+    const toggleBtn = document.getElementById('daToggleBtn');
+    if (toggleForm) toggleForm.action = data.toggle_url || '';
+    if (nextStatusInput) nextStatusInput.value = data.next_status || 'published';
+    if (toggleBtn) {
+        const isPub = data.status === 'published';
+        toggleBtn.className = 'kader-modal-btn ' + (isPub ? 'is-warning' : 'is-primary');
+        toggleBtn.innerHTML = isPub
+            ? '<i class="fa-solid fa-eye-slash"></i> <span>Jadikan Draft</span>'
+            : '<i class="fa-solid fa-globe"></i> <span>Publish Artikel</span>';
+    }
+
+    const deleteForm = document.getElementById('daDeleteForm');
+    if (deleteForm) deleteForm.action = data.delete_url || '';
+
+    openKawwanModal('modalDetailArtikelKader');
+}
+
+function closeDetailArtikelKaderModal() {
+    closeKawwanModal('modalDetailArtikelKader');
+}
+
+function openDetailLayananKaderModal(triggerBtn) {
+    const data = parseTriggerJson(triggerBtn, 'data-layanan');
+    if (!data) return;
+
+    const badge = document.getElementById('dlStatusBadge');
+    if (badge) {
+        badge.textContent = data.aktif ? 'Aktif' : 'Nonaktif';
+        badge.className = 'layanan-badge ' + (data.aktif ? 'layanan-aktif' : 'layanan-nonaktif');
+    }
+
+    document.getElementById('dlNama').textContent = data.nama || '-';
+    document.getElementById('dlHarga').textContent = data.biaya_label || '-';
+    document.getElementById('dlDurasi').textContent = data.durasi_label || '-';
+    document.getElementById('dlDokter').textContent = Array.isArray(data.dokter_names) && data.dokter_names.length
+        ? data.dokter_names.join(', ')
+        : 'Belum ditentukan';
+    document.getElementById('dlDeskripsi').textContent = data.deskripsi || '-';
+
+    const editBtn = document.getElementById('dlEditBtn');
+    if (editBtn) {
+        editBtn.onclick = () => {
+            closeDetailLayananKaderModal();
+            openEditLayananModal(triggerBtn);
+        };
+    }
+
+    const statusForm = document.getElementById('dlStatusForm');
+    const statusBtn = document.getElementById('dlStatusBtn');
+    if (statusForm) statusForm.action = data.status_url || '';
+    if (statusBtn) {
+        statusBtn.className = 'kader-modal-btn ' + (data.aktif ? 'is-warning' : 'is-success');
+        statusBtn.innerHTML = data.aktif
+            ? '<i class="fa-solid fa-ban"></i> <span>Nonaktifkan Layanan</span>'
+            : '<i class="fa-solid fa-check"></i> <span>Aktifkan Layanan</span>';
+    }
+
+    openKawwanModal('modalDetailLayananKader');
+}
+
+function closeDetailLayananKaderModal() {
+    closeKawwanModal('modalDetailLayananKader');
+}
+
+function openDetailHewanPemilikModal(triggerBtn) {
+    const data = parseTriggerJson(triggerBtn, 'data-hewan');
+    if (!data) return;
+
+    document.getElementById('dhJenis').textContent = data.jenis_label || '-';
+    document.getElementById('dhRas').textContent = data.ras_label || '-';
+    document.getElementById('dhKelamin').textContent = data.kelamin_label || '-';
+    document.getElementById('dhUmur').textContent = data.umur_label || '-';
+    document.getElementById('dhTglLahir').textContent = data.tanggal_lahir_label || '-';
+    document.getElementById('dhRiwayat').textContent = data.riwayat_label || '-';
+
+    const editBtn = document.getElementById('dhEditBtn');
+    if (editBtn) {
+        editBtn.onclick = () => {
+            closeDetailHewanPemilikModal();
+            openEditHewanModal(triggerBtn);
+        };
+    }
+
+    const deleteForm = document.getElementById('dhDeleteForm');
+    if (deleteForm) {
+        deleteForm.action = data.delete_url || '';
+        deleteForm.setAttribute('data-confirm', `Yakin ingin menghapus data hewan ${data.jenis || ''}?`);
+    }
+
+    openKawwanModal('modalDetailHewanPemilik');
+}
+
+function closeDetailHewanPemilikModal() {
+    closeKawwanModal('modalDetailHewanPemilik');
+}
+
+function openDetailPemesananPemilikModal(triggerBtn) {
+    const data = parseTriggerJson(triggerBtn, 'data-pemesanan');
+    if (!data) return;
+
+    const statusBadge = document.getElementById('ppStatusBadge');
+    if (statusBadge) {
+        statusBadge.textContent = data.status_label || '-';
+        statusBadge.className = 'pemilik-badge ' + (data.badge_status || 'is-menunggu');
+    }
+
+    document.getElementById('ppHewan').textContent = data.hewan || '-';
+    document.getElementById('ppAntrean').textContent = data.antrean || '-';
+    document.getElementById('ppJadwal').textContent = data.jadwal || '-';
+    document.getElementById('ppDokter').textContent = data.dokter || '-';
+    document.getElementById('ppLayanan').textContent = data.layanan || '-';
+
+    const payBadge = document.getElementById('ppPayBadge');
+    if (payBadge) {
+        payBadge.textContent = data.pay_status_label || 'Belum Dibayar';
+        const payClass = data.pay_status === 'lunas'
+            ? 'is-tersedia'
+            : (data.pay_status === 'menunggu_verifikasi' || data.pay_status === 'ditolak' ? 'is-menunggu' : 'is-neutral');
+        payBadge.className = 'pemilik-badge ' + payClass;
+    }
+
+    document.getElementById('ppTotal').textContent = data.total_label || 'Rp 0';
+    document.getElementById('ppMetode').textContent = data.pay_metode || '-';
+
+    const rejectNote = document.getElementById('ppRejectNote');
+    if (rejectNote) {
+        if (data.pay_status === 'ditolak' && data.pay_catatan) {
+            rejectNote.hidden = false;
+            rejectNote.textContent = 'Alasan penolakan: ' + data.pay_catatan;
+        } else {
+            rejectNote.hidden = true;
+            rejectNote.textContent = '';
+        }
+    }
+
+    const bayarBtn = document.getElementById('ppBayarBtn');
+    const bayarText = document.getElementById('ppBayarBtnText');
+    const batalForm = document.getElementById('ppBatalForm');
+    const noActions = document.getElementById('ppNoActionsEmpty');
+
+    if (bayarBtn) {
+        if (data.bisa_bayar) {
+            bayarBtn.hidden = false;
+            bayarBtn.dataset.action = data.bayar_url || '';
+            bayarBtn.dataset.jumlah = String(data.total_biaya ?? 0);
+            bayarBtn.dataset.hewan = data.hewan || '-';
+            bayarBtn.dataset.jadwal = data.jadwal || '-';
+            bayarBtn.dataset.layanan = data.layanan || '-';
+            if (bayarText) bayarText.textContent = data.bayar_label || 'Bayar Sekarang';
+            bayarBtn.onclick = () => {
+                closeDetailPemesananPemilikModal();
+                openBayarModal(bayarBtn);
+            };
+        } else {
+            bayarBtn.hidden = true;
+            bayarBtn.onclick = null;
+        }
+    }
+
+    if (batalForm) {
+        if (data.bisa_batal) {
+            batalForm.hidden = false;
+            batalForm.action = data.batal_url || '';
+        } else {
+            batalForm.hidden = true;
+        }
+    }
+
+    if (noActions) {
+        noActions.hidden = Boolean(data.bisa_bayar || data.bisa_batal);
+    }
+
+    openKawwanModal('modalDetailPemesananPemilik');
+}
+
+function closeDetailPemesananPemilikModal() {
+    closeKawwanModal('modalDetailPemesananPemilik');
+}
+
+function openDetailJadwalPemilikModal(triggerBtn) {
+    const data = parseTriggerJson(triggerBtn, 'data-jadwal');
+    if (!data) return;
+
+    const badge = document.getElementById('jpStatusBadge');
+    if (badge) {
+        badge.textContent = data.tersedia ? 'Tersedia' : 'Penuh';
+        badge.className = 'pemilik-badge ' + (data.tersedia ? 'is-tersedia' : 'is-menunggu');
+    }
+
+    document.getElementById('jpTanggal').textContent = data.tanggal || '-';
+    document.getElementById('jpWaktu').textContent = data.waktu || '-';
+    document.getElementById('jpDokter').textContent = data.dokter || '-';
+    document.getElementById('jpKuota').textContent = `${data.kuota ?? '-'} (Sisa: ${data.sisa ?? '-'})`;
+    document.getElementById('jpLayanan').textContent = data.layanan || '-';
+
+    const pesanLink = document.getElementById('jpPesanLink');
+    const fullNotice = document.getElementById('jpFullNotice');
+    if (pesanLink) {
+        if (data.tersedia) {
+            pesanLink.hidden = false;
+            pesanLink.href = data.pesan_url || '#';
+        } else {
+            pesanLink.hidden = true;
+            pesanLink.href = '#';
+        }
+    }
+    if (fullNotice) {
+        fullNotice.hidden = Boolean(data.tersedia);
+    }
+
+    openKawwanModal('modalDetailJadwalPemilik');
+}
+
+function closeDetailJadwalPemilikModal() {
+    closeKawwanModal('modalDetailJadwalPemilik');
+}
+
+function openDetailJadwalDokterModal(triggerBtn) {
+    const data = parseTriggerJson(triggerBtn, 'data-jadwal');
+    if (!data) return;
+
+    const badge = document.getElementById('djdStatusBadge');
+    if (badge) {
+        badge.textContent = data.status_label || '-';
+        badge.className = 'dokter-badge is-' + (data.status || 'tersedia');
+    }
+
+    document.getElementById('djdTanggal').textContent = data.tanggal_label || '-';
+    document.getElementById('djdWaktu').textContent = data.waktu_label || '-';
+    document.getElementById('djdKuota').textContent = data.kuota_label || '-';
+    document.getElementById('djdTerpakai').textContent = data.terpakai_label || '-';
+
+    const editBtn = document.getElementById('djdEditBtn');
+    if (editBtn) {
+        editBtn.onclick = () => {
+            closeDetailJadwalDokterModal();
+            openEditJadwalDokterModal(triggerBtn);
+        };
+    }
+
+    const deleteForm = document.getElementById('djdDeleteForm');
+    if (deleteForm) deleteForm.action = data.delete_url || '';
+
+    openKawwanModal('modalDetailJadwalDokter');
+}
+
+function closeDetailJadwalDokterModal() {
+    closeKawwanModal('modalDetailJadwalDokter');
+}
+
+function openDetailJadwalAdminModal(triggerBtn) {
+    const data = parseTriggerJson(triggerBtn, 'data-jadwal');
+    if (!data) return;
+
+    const badge = document.getElementById('djaStatusBadge');
+    if (badge) {
+        badge.textContent = data.status_label || '-';
+        const cls = data.status === 'tersedia' ? 'is-aktif' : (data.status === 'penuh' ? 'is-menunggu' : 'is-ditolak');
+        badge.className = 'admin-status-badge ' + cls;
+    }
+
+    document.getElementById('djaTanggal').textContent = data.tanggal_label || '-';
+    document.getElementById('djaWaktu').textContent = data.waktu_label || '-';
+    document.getElementById('djaDokter').textContent = data.dokter_name || '-';
+    document.getElementById('djaKuota').textContent = data.kuota_label || '-';
+    document.getElementById('djaPemesanan').textContent = data.pemesanan_label || '-';
+
+    const editBtn = document.getElementById('djaEditBtn');
+    if (editBtn) {
+        editBtn.onclick = () => {
+            closeDetailJadwalAdminModal();
+            if (typeof window.openEditJadwalModal === 'function') {
+                window.openEditJadwalModal(data);
+            }
+        };
+    }
+
+    const deleteForm = document.getElementById('djaDeleteForm');
+    if (deleteForm) deleteForm.action = data.delete_url || '';
+
+    openKawwanModal('modalDetailJadwalAdmin');
+}
+
+function closeDetailJadwalAdminModal() {
+    closeKawwanModal('modalDetailJadwalAdmin');
+}
+
+function openDetailPemesananAdminModal(triggerBtn) {
+    const data = parseTriggerJson(triggerBtn, 'data-pemesanan');
+    if (!data) return;
+
+    const badge = document.getElementById('dpaStatusBadge');
+    if (badge) {
+        badge.textContent = data.status_label || '-';
+        badge.className = 'pemilik-badge ' + (data.badge_class || 'is-menunggu');
+    }
+
+    document.getElementById('dpaPemilik').textContent = data.pemilik || '-';
+    document.getElementById('dpaTelepon').textContent = data.telepon || '-';
+    document.getElementById('dpaHewan').textContent = data.hewan || '-';
+    document.getElementById('dpaAntrean').textContent = data.antrean || '-';
+    document.getElementById('dpaJadwal').textContent = `${data.tanggal || '-'} · ${data.waktu || '-'}`;
+    document.getElementById('dpaDokter').textContent = data.dokter || '-';
+    document.getElementById('dpaPembayaran').textContent = data.pembayaran || '-';
+    document.getElementById('dpaLayanan').textContent = data.layanan || '-';
+
+    const statusForm = document.getElementById('dpaStatusForm');
+    const statusSelect = document.getElementById('dpaStatusSelect');
+    if (statusForm) statusForm.action = data.status_url || '';
+    if (statusSelect) statusSelect.value = data.status || 'menunggu';
+
+    openKawwanModal('modalDetailPemesananAdmin');
+}
+
+function closeDetailPemesananAdminModal() {
+    closeKawwanModal('modalDetailPemesananAdmin');
+}
+
+window.openDetailArtikelKaderModal = openDetailArtikelKaderModal;
+window.closeDetailArtikelKaderModal = closeDetailArtikelKaderModal;
+window.openDetailLayananKaderModal = openDetailLayananKaderModal;
+window.closeDetailLayananKaderModal = closeDetailLayananKaderModal;
+window.openDetailHewanPemilikModal = openDetailHewanPemilikModal;
+window.closeDetailHewanPemilikModal = closeDetailHewanPemilikModal;
+window.openDetailPemesananPemilikModal = openDetailPemesananPemilikModal;
+window.closeDetailPemesananPemilikModal = closeDetailPemesananPemilikModal;
+window.openDetailJadwalPemilikModal = openDetailJadwalPemilikModal;
+window.closeDetailJadwalPemilikModal = closeDetailJadwalPemilikModal;
+window.openDetailJadwalDokterModal = openDetailJadwalDokterModal;
+window.closeDetailJadwalDokterModal = closeDetailJadwalDokterModal;
+window.openDetailJadwalAdminModal = openDetailJadwalAdminModal;
+window.closeDetailJadwalAdminModal = closeDetailJadwalAdminModal;
+window.openDetailPemesananAdminModal = openDetailPemesananAdminModal;
+window.closeDetailPemesananAdminModal = closeDetailPemesananAdminModal;

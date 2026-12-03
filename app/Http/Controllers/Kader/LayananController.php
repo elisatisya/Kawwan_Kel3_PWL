@@ -18,8 +18,14 @@ class LayananController extends Controller
             ->latest()
             ->paginate(10);
 
+        $dokter = User::whereIn('role', [
+            User::ROLE_DOKTER,
+            'dokter',
+        ])->orderBy('name')->get();
+
         return view('kader.layanan', [
             'layanan'     => $layanan,
+            'dokter'      => $dokter,
             'currentMode' => 'index',
         ]);
     }

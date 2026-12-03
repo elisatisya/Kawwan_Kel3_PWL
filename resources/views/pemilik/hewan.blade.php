@@ -24,7 +24,10 @@
                     <button class="pemilik-menu-toggle" id="pemilikMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>Data Hewan</h2>
+                    <div class="topbar-title-group">
+                        <h2>Data Hewan Peliharaan</h2>
+                        <p class="topbar-sub">Tambahkan dan kelola identitas hewan peliharaan Anda untuk keperluan pendaftaran pelayanan.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('pemilik.profil') }}" class="pemilik-user-profile" title="Lihat Profil">
@@ -104,25 +107,31 @@
                                 <td>{{ $item->umur ?: '-' }}</td>
                                 <td>{{ $item->pemesanan_count }} kali</td>
                                 <td>
-                                    <div class="pemilik-table-actions">
-                                        <a href="{{ route('pemilik.hewan.edit', $item) }}"
-                                           class="btn-icon-action is-edit"
-                                           title="Edit Data Hewan"
-                                           aria-label="Edit Data Hewan">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </a>
-                                        <form method="POST"
-                                              action="{{ route('pemilik.hewan.destroy', $item) }}"
-                                              data-confirm="Yakin ingin menghapus data hewan {{ $item->jenis }}?">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit"
-                                                    class="btn-icon-action is-delete"
-                                                    title="Hapus Data Hewan"
-                                                    aria-label="Hapus Data Hewan">
-                                                <i class="fa-solid fa-trash-can"></i>
-                                            </button>
-                                        </form>
+                                    @php
+                                        $hewanPayload = [
+                                            'id' => $item->id,
+                                            'update_url' => route('pemilik.hewan.update', $item),
+                                            'delete_url' => route('pemilik.hewan.destroy', $item),
+                                            'jenis' => $item->jenis,
+                                            'jenis_label' => ucfirst($item->jenis),
+                                            'ras' => $item->ras,
+                                            'ras_label' => $item->ras ?: '-',
+                                            'jenis_kelamin' => $item->jenis_kelamin,
+                                            'kelamin_label' => ucfirst($item->jenis_kelamin),
+                                            'tanggal_lahir' => $item->tanggal_lahir?->format('Y-m-d'),
+                                            'tanggal_lahir_label' => $item->tanggal_lahir?->format('d M Y') ?: '-',
+                                            'umur_label' => $item->umur ?: '-',
+                                            'riwayat_label' => $item->pemesanan_count . ' kali pelayanan',
+                                        ];
+                                    @endphp
+                                    <div class="booking-actions">
+                                        <button type="button"
+                                                class="booking-action-btn booking-action-pay"
+                                                onclick="openDetailHewanPemilikModal(this)"
+                                                data-hewan='@json($hewanPayload)'>
+                                            <i class="fa-solid fa-eye"></i>
+                                            Detail
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -133,30 +142,100 @@
         @endif
     </section>
 
+    {{-- Modal Popup Detail & Aksi Hewan Pemilik --}}
+    <div id="modalDetailHewanPemilik" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="pemilik-modal-overlay" onclick="closeDetailHewanPemilikModal()"></div>
+        <div class="pemilik-modal-dialog kader-detail-dialog">
+            <div class="pemilik-modal-head">
+                <div>
+                    <h2>Detail <span>Hewan Peliharaan</span></h2>
+                    <p>Informasi identitas hewan peliharaan dan tindakan pengelolaan data.</p>
+                </div>
+                <button type="button" class="pemilik-modal-close" onclick="closeDetailHewanPemilikModal()" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-paw"></i> Identitas Hewan</h3>
+                </div>
+                <div class="kader-detail-grid">
+                    <div class="kader-detail-item">
+                        <small>Jenis Hewan</small>
+                        <strong id="dhJenis">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Ras</small>
+                        <strong id="dhRas">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Jenis Kelamin</small>
+                        <strong id="dhKelamin">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Umur</small>
+                        <strong id="dhUmur">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Tanggal Lahir</small>
+                        <strong id="dhTglLahir">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Riwayat Booking</small>
+                        <strong id="dhRiwayat">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-sliders"></i> Tindakan Data Hewan</h3>
+                </div>
+                <div class="kader-status-actions">
+                    <button type="button" class="kader-modal-btn is-primary" id="dhEditBtn">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <span>Edit Data Hewan</span>
+                    </button>
+
+                    <form id="dhDeleteForm"
+                          method="POST"
+                          action=""
+                          data-confirm="Yakin ingin menghapus data hewan ini?">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="kader-modal-btn is-danger-outline">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Hapus Data Hewan</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- Modal Popup Tambah / Edit Hewan --}}
     <div id="modalHewan"
          class="pemilik-modal {{ ($hewanEdit || $errors->any()) ? 'is-open' : '' }}"
          role="dialog"
          aria-modal="true"
          aria-hidden="{{ ($hewanEdit || $errors->any()) ? 'false' : 'true' }}"
+         data-store-url="{{ route('pemilik.hewan.store') }}"
          data-edit-redirect="{{ $hewanEdit ? route('pemilik.hewan.index') : '' }}">
         <div class="pemilik-modal-overlay" onclick="closeHewanModal()"></div>
         <div class="pemilik-modal-dialog">
             <div class="pemilik-modal-head">
                 <div>
-                    <h2>{{ $hewanEdit ? 'Edit Data Hewan' : 'Tambah Hewan Baru' }}</h2>
-                    <p>{{ $hewanEdit ? 'Perbarui informasi hewan peliharaan yang dipilih.' : 'Lengkapi data dasar hewan peliharaan Anda.' }}</p>
+                    <h2 id="modalHewanTitle">{{ $hewanEdit ? 'Edit Data Hewan' : 'Tambah Hewan Baru' }}</h2>
+                    <p id="modalHewanDesc">{{ $hewanEdit ? 'Perbarui informasi hewan peliharaan yang dipilih.' : 'Lengkapi data dasar hewan peliharaan Anda.' }}</p>
                 </div>
                 <button type="button" class="pemilik-modal-close" onclick="closeHewanModal()" aria-label="Tutup">&times;</button>
             </div>
 
-            <form method="POST"
+            <form id="formModalHewan"
+                  method="POST"
                   action="{{ $hewanEdit ? route('pemilik.hewan.update', $hewanEdit) : route('pemilik.hewan.store') }}"
                   class="pemilik-simple-form">
                 @csrf
-                @if ($hewanEdit)
-                    @method('PUT')
-                @endif
+                <input type="hidden" name="_method" id="modalHewanMethod" value="{{ $hewanEdit ? 'PUT' : 'POST' }}">
 
                 @php
                     $jenisStandar = ['kucing', 'anjing', 'kelinci', 'burung'];
@@ -234,16 +313,7 @@
                 </div>
 
                 <div class="pemilik-form-actions" style="justify-content: flex-end; margin-top: 6px;">
-                    @if ($hewanEdit)
-                        <a href="{{ route('pemilik.hewan.index') }}" class="pemilik-btn pemilik-btn-outline">
-                            Batal
-                        </a>
-                    @else
-                        <button type="button" class="pemilik-btn pemilik-btn-outline" onclick="closeHewanModal()">
-                            Batal
-                        </button>
-                    @endif
-                    <button type="submit" class="pemilik-btn pemilik-btn-primary">
+                    <button type="submit" class="pemilik-btn pemilik-btn-primary" id="modalHewanSubmitBtn">
                         {{ $hewanEdit ? 'Simpan Perubahan' : 'Simpan Hewan' }}
                     </button>
                 </div>

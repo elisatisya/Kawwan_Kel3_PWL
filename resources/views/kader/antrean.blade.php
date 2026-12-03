@@ -64,7 +64,10 @@
                     <button class="dokter-menu-toggle" id="dokterMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>{{ 'Daftar Antrean' }}</h2>
+                    <div class="topbar-title-group">
+                        <h2>Daftar Antrean Pelayanan</h2>
+                        <p class="topbar-sub">Kelola dan pantau urutan antrean, layanan, serta status pelayanan hewan per dokter.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('kader.profil') }}" class="dokter-user" title="Buka halaman profil">
@@ -87,11 +90,6 @@
 <div class="antrean-page">
 
     <section class="antrean-panel">
-
-        <div class="kader-head">
-            <h3>Pemantauan Antrean Pelayanan</h3>
-            <p>Kelola dan pantau urutan antrean, layanan, serta status pelayanan hewan.</p>
-        </div>
 
         <div class="antrean-summary">
             <h2>Data Antrean</h2>

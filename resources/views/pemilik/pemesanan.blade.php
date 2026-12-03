@@ -24,7 +24,10 @@
                     <button class="pemilik-menu-toggle" id="pemilikMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>Pemesanan Antrean</h2>
+                    <div class="topbar-title-group">
+                        <h2>Pemesanan Antrean Pelayanan</h2>
+                        <p class="topbar-sub">Daftarkan hewan peliharaan Anda pada jadwal pelayanan, pilih layanan, dan pantau nomor antrean serta status pembayaran.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('pemilik.profil') }}" class="pemilik-user-profile" title="Lihat Profil">
@@ -306,42 +309,46 @@
                                         $layananLabel = $p->pemesananLayanan->isNotEmpty()
                                             ? $p->pemesananLayanan->map(fn ($pl) => $pl->layanan?->nama)->filter()->join(', ')
                                             : 'Pelayanan Umum';
+                                        $pemesananPayload = [
+                                            'id' => $p->id,
+                                            'hewan' => $hewanLabel,
+                                            'jadwal' => $jadwalLabel,
+                                            'dokter' => $p->jadwalPelayanan?->dokter?->name ?? 'Dokter Puskeswan',
+                                            'layanan' => $layananLabel,
+                                            'total_biaya' => $totalBiaya > 0 ? $totalBiaya : 0,
+                                            'total_label' => 'Rp ' . number_format($totalBiaya, 0, ',', '.'),
+                                            'antrean' => $antreanList->isNotEmpty() ? $antreanList->pluck('nomor_antrean')->join(', ') : 'Menunggu verifikasi',
+                                            'status' => $p->status,
+                                            'status_label' => ucfirst(str_replace('_', ' ', $p->status)),
+                                            'badge_status' => $badgeStatus,
+                                            'pay_status' => $bayar?->status ?? 'belum_dibayar',
+                                            'pay_status_label' => $bayar
+                                                ? ($bayar->status === 'lunas' ? 'Lunas' : ($bayar->status === 'menunggu_verifikasi' ? 'Menunggu Verifikasi' : 'Ditolak'))
+                                                : 'Belum Dibayar',
+                                            'pay_metode' => $bayar ? match($bayar->metode) {
+                                                'qris' => 'QRIS', 'gopay' => 'GoPay', 'ovo' => 'OVO', 'dana' => 'DANA',
+                                                'transfer_bca' => 'Transfer BCA', 'transfer_bri' => 'Transfer BRI',
+                                                'transfer_mandiri' => 'Transfer Mandiri', 'transfer_bni' => 'Transfer BNI',
+                                                default => strtoupper($bayar->metode),
+                                            } : '-',
+                                            'pay_catatan' => $bayar?->catatan,
+                                            'bisa_bayar' => $bisaBayar,
+                                            'bayar_label' => ($bayar && $bayar->status === 'ditolak') ? 'Bayar Ulang' : 'Bayar Sekarang',
+                                            'bayar_url' => route('pemilik.pemesanan.bayar', $p),
+                                            'bisa_batal' => $bisaBatal,
+                                            'batal_url' => route('pemilik.pemesanan.batal', $p),
+                                        ];
                                     @endphp
 
-                                    @if ($bisaBayar || $bisaBatal)
-                                        <div class="pemilik-table-actions">
-                                            @if ($bisaBayar)
-                                                <button type="button"
-                                                        class="pemilik-pay-trigger"
-                                                        onclick="openBayarModal(this)"
-                                                        data-action="{{ route('pemilik.pemesanan.bayar', $p) }}"
-                                                        data-jumlah="{{ $totalBiaya > 0 ? $totalBiaya : 0 }}"
-                                                        data-hewan="{{ $hewanLabel }}"
-                                                        data-jadwal="{{ $jadwalLabel }}"
-                                                        data-layanan="{{ $layananLabel }}">
-                                                    <i class="fa-solid fa-wallet"></i>
-                                                    <span>{{ $bayar && $bayar->status === 'ditolak' ? 'Bayar Ulang' : 'Bayar' }}</span>
-                                                </button>
-                                            @endif
-
-                                            @if ($bisaBatal)
-                                                <form method="POST"
-                                                      action="{{ route('pemilik.pemesanan.batal', $p) }}"
-                                                      data-confirm="Yakin ingin membatalkan pemesanan antrean ini?">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <button type="submit"
-                                                            class="btn-icon-action is-delete"
-                                                            title="Batalkan Booking"
-                                                            aria-label="Batalkan Booking">
-                                                        <i class="fa-solid fa-xmark"></i>
-                                                    </button>
-                                                </form>
-                                            @endif
-                                        </div>
-                                    @else
-                                        <span class="pemilik-text-muted">-</span>
-                                    @endif
+                                    <div class="booking-actions">
+                                        <button type="button"
+                                                class="booking-action-btn booking-action-pay"
+                                                onclick="openDetailPemesananPemilikModal(this)"
+                                                data-pemesanan='@json($pemesananPayload)'>
+                                            <i class="fa-solid fa-eye"></i>
+                                            Detail
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -354,6 +361,95 @@
             </div>
         @endif
     </section>
+
+    {{-- Modal Popup Detail Pemesanan Antrean Pemilik --}}
+    <div id="modalDetailPemesananPemilik" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="pemilik-modal-overlay" onclick="closeDetailPemesananPemilikModal()"></div>
+        <div class="pemilik-modal-dialog kader-detail-dialog">
+            <div class="pemilik-modal-head">
+                <div>
+                    <h2>Detail <span>Pemesanan Antrean</span></h2>
+                    <p>Informasi jadwal, nomor antrean, pembayaran, dan tindakan pemesanan.</p>
+                </div>
+                <button type="button" class="pemilik-modal-close" onclick="closeDetailPemesananPemilikModal()" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-regular fa-calendar-check"></i> Informasi Booking</h3>
+                    <span id="ppStatusBadge" class="pemilik-badge">-</span>
+                </div>
+                <div class="kader-detail-grid">
+                    <div class="kader-detail-item">
+                        <small>Hewan Peliharaan</small>
+                        <strong id="ppHewan">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Nomor Antrean</small>
+                        <strong id="ppAntrean">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Jadwal Pelayanan</small>
+                        <strong id="ppJadwal">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Dokter Bertugas</small>
+                        <strong id="ppDokter">-</strong>
+                    </div>
+                    <div class="kader-detail-item is-full">
+                        <small>Layanan &amp; Estimasi Biaya</small>
+                        <strong id="ppLayanan">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-wallet"></i> Status Pembayaran</h3>
+                    <span id="ppPayBadge" class="pemilik-badge">-</span>
+                </div>
+                <div class="kader-detail-grid">
+                    <div class="kader-detail-item">
+                        <small>Total Biaya</small>
+                        <strong id="ppTotal">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Metode Pembayaran</small>
+                        <strong id="ppMetode">-</strong>
+                    </div>
+                </div>
+                <div id="ppRejectNote" class="kader-reject-note" hidden></div>
+            </div>
+
+            <div id="ppActionsSection" class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-sliders"></i> Tindakan Pemesanan</h3>
+                </div>
+                <div class="kader-status-actions">
+                    <button type="button" class="kader-modal-btn is-primary" id="ppBayarBtn" hidden>
+                        <i class="fa-solid fa-wallet"></i>
+                        <span id="ppBayarBtnText">Bayar Sekarang</span>
+                    </button>
+
+                    <form id="ppBatalForm"
+                          method="POST"
+                          action=""
+                          data-confirm="Yakin ingin membatalkan pemesanan antrean ini?"
+                          hidden>
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="kader-modal-btn is-danger-outline">
+                            <i class="fa-solid fa-ban"></i>
+                            <span>Batalkan Booking</span>
+                        </button>
+                    </form>
+                </div>
+                <div id="ppNoActionsEmpty" class="kader-detail-empty" hidden>
+                    Tidak ada tindakan lanjutan untuk pemesanan ini.
+                </div>
+            </div>
+        </div>
+    </div>
 
     {{-- Modal Popup Pembayaran Online --}}
     <div id="modalBayar" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
@@ -480,9 +576,6 @@
                 </div>
 
                 <div class="pemilik-form-actions pay-modal-actions">
-                    <button type="button" class="pemilik-btn pemilik-btn-outline" onclick="closeBayarModal()">
-                        Batal
-                    </button>
                     <button type="submit" class="pemilik-btn pemilik-btn-primary">
                         <i class="fa-solid fa-paper-plane"></i>
                         <span>Kirim Pembayaran</span>

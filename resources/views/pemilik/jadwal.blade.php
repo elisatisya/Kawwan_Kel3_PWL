@@ -24,7 +24,10 @@
                     <button class="pemilik-menu-toggle" id="pemilikMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>Jadwal &amp; Layanan Pelayanan</h2>
+                    <div class="topbar-title-group">
+                        <h2>Jadwal &amp; Layanan Pelayanan</h2>
+                        <p class="topbar-sub">Informasi jadwal praktik dokter hewan yang tersedia beserta daftar jenis layanan dan tarif puskeswan.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('pemilik.profil') }}" class="pemilik-user-profile" title="Lihat Profil">
@@ -107,13 +110,29 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($tersedia)
-                                        <a href="{{ route('pemilik.pemesanan.index', ['jadwal' => $j->id]) }}" class="pemilik-btn-sm">
-                                            Pesan Antrean
-                                        </a>
-                                    @else
-                                        <span class="pemilik-text-muted">Kuota penuh</span>
-                                    @endif
+                                    @php
+                                        $jadwalPemilikPayload = [
+                                            'tanggal' => $j->tanggal->translatedFormat('l, d F Y'),
+                                            'waktu' => substr($j->waktu_mulai, 0, 5) . ' - ' . substr($j->waktu_selesai, 0, 5) . ' WIB',
+                                            'dokter' => $j->dokter?->name ?? 'Dokter Puskeswan',
+                                            'layanan' => ($j->dokter && $j->dokter->layananDokter->isNotEmpty())
+                                                ? $j->dokter->layananDokter->pluck('nama')->join(', ')
+                                                : 'Pelayanan Umum',
+                                            'kuota' => $j->kuota ?? 'Tanpa batas',
+                                            'sisa' => $sisa ?? 'Tersedia',
+                                            'tersedia' => $tersedia,
+                                            'pesan_url' => route('pemilik.pemesanan.index', ['jadwal' => $j->id]),
+                                        ];
+                                    @endphp
+                                    <div class="booking-actions">
+                                        <button type="button"
+                                                class="booking-action-btn booking-action-pay"
+                                                onclick="openDetailJadwalPemilikModal(this)"
+                                                data-jadwal='@json($jadwalPemilikPayload)'>
+                                            <i class="fa-solid fa-eye"></i>
+                                            Detail
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -195,6 +214,64 @@
             </div>
         @endif
     </section>
+
+    {{-- Modal Popup Detail Jadwal Praktik Pemilik --}}
+    <div id="modalDetailJadwalPemilik" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="pemilik-modal-overlay" onclick="closeDetailJadwalPemilikModal()"></div>
+        <div class="pemilik-modal-dialog kader-detail-dialog">
+            <div class="pemilik-modal-head">
+                <div>
+                    <h2>Detail <span>Jadwal Praktik</span></h2>
+                    <p>Informasi jadwal praktik dokter hewan, sisa kuota, dan pendaftaran antrean.</p>
+                </div>
+                <button type="button" class="pemilik-modal-close" onclick="closeDetailJadwalPemilikModal()" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-regular fa-calendar-check"></i> Informasi Jadwal Praktik</h3>
+                    <span id="jpStatusBadge" class="pemilik-badge">-</span>
+                </div>
+                <div class="kader-detail-grid">
+                    <div class="kader-detail-item">
+                        <small>Tanggal Praktik</small>
+                        <strong id="jpTanggal">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Jam Praktik</small>
+                        <strong id="jpWaktu">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Dokter Bertugas</small>
+                        <strong id="jpDokter">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Kuota &amp; Sisa Kuota</small>
+                        <strong id="jpKuota">-</strong>
+                    </div>
+                    <div class="kader-detail-item is-full">
+                        <small>Layanan Dokter</small>
+                        <strong id="jpLayanan">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-sliders"></i> Tindakan</h3>
+                </div>
+                <div class="kader-status-actions">
+                    <a id="jpPesanLink" href="#" class="kader-modal-btn is-primary" hidden>
+                        <i class="fa-solid fa-ticket"></i>
+                        <span>Pesan Antrean pada Jadwal Ini</span>
+                    </a>
+                </div>
+                <div id="jpFullNotice" class="kader-detail-empty" hidden>
+                    Kuota antrean untuk jadwal praktik ini sudah penuh. Silakan pilih jadwal lain yang masih tersedia.
+                </div>
+            </div>
+        </div>
+    </div>
 
 </div>
             </main>

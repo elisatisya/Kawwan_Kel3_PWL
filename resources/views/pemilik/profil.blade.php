@@ -24,7 +24,10 @@
                     <button class="pemilik-menu-toggle" id="pemilikMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>Profil Saya</h2>
+                    <div class="topbar-title-group">
+                        <h2>Profil Saya</h2>
+                        <p class="topbar-sub">Kelola informasi pribadi dan keamanan akun Pemilik Hewan Anda.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('pemilik.profil') }}" class="pemilik-user-profile" title="Lihat Profil">
@@ -140,7 +143,7 @@
                 </section>
 
                 <div class="profil-actions profil-edit-only">
-                    <a href="{{ route('pemilik.profil') }}" class="btn btn-outline">Batal</a>
+                    <a href="{{ route('pemilik.profil') }}" class="booking-btn booking-btn-reset-icon" title="Batal" aria-label="Batal"><i class="fa-solid fa-xmark"></i></a>
                     <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
                 </div>
             </div>

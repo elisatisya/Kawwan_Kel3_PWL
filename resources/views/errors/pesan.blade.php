@@ -1,5 +1,7 @@
 @php
-    $status = $exception->getStatusCode();
+    $status = (isset($exception) && method_exists($exception, 'getStatusCode'))
+        ? $exception->getStatusCode()
+        : 500;
 
     $daftar = [
         403 => ['Akses Ditolak', 'Anda tidak memiliki izin untuk membuka halaman ini.'],
@@ -14,18 +16,22 @@
     [$judul, $pesan] = $daftar[$status] ?? ['Terjadi Kesalahan', 'Maaf, terjadi kesalahan. Silakan coba lagi.'];
 
     // Pesan khusus dari abort() hanya ditampilkan untuk 403 dan 422
-    if (in_array($status, [403, 422], true) && trim($exception->getMessage()) !== '') {
+    if (isset($exception) && in_array($status, [403, 422], true) && trim($exception->getMessage()) !== '') {
         $pesan = $exception->getMessage();
     }
 
-    $beranda = url('/');
+    $tujuanUrl = route('landing');
+    $tujuanLabel = 'Kembali ke Beranda';
+
     if (auth()->check()) {
-        $beranda = match (auth()->user()->role) {
-            \App\Models\User::ROLE_ADMIN => route('admin.dashboard'),
-            \App\Models\User::ROLE_DOKTER, 'dokter' => route('dokter.dashboard'),
-            \App\Models\User::ROLE_KADER => route('kader.dashboard'),
+        $user = auth()->user();
+        $tujuanUrl = match (true) {
+            $user->isAdmin() => route('admin.dashboard'),
+            $user->isDokter() => route('dokter.dashboard'),
+            $user->isKader() => route('kader.dashboard'),
             default => route('pemilik.dashboard'),
         };
+        $tujuanLabel = 'Kembali ke Dashboard';
     }
 @endphp
 <!DOCTYPE html>
@@ -88,8 +94,7 @@
         <p class="err-text">{{ $pesan }}</p>
 
         <div class="err-actions">
-            <button type="button" class="err-btn" onclick="history.back()">Kembali</button>
-            <a href="{{ $beranda }}" class="err-btn err-btn-primary">{{ auth()->check() ? 'Ke Dashboard' : 'Ke Beranda' }}</a>
+            <a href="{{ $tujuanUrl }}" class="err-btn err-btn-primary">{{ $tujuanLabel }}</a>
         </div>
     </div>
 </body>

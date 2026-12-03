@@ -64,7 +64,10 @@
                     <button class="dokter-menu-toggle" id="dokterMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>{{ 'Dashboard Kader' }}</h2>
+                    <div class="topbar-title-group">
+                        <h2>Dashboard Kader Puskesmas</h2>
+                        <p class="topbar-sub">Selamat datang di panel pengelolaan pelayanan kesehatan hewan KAWWAN.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('kader.profil') }}" class="dokter-user" title="Buka halaman profil">
@@ -90,16 +93,6 @@
         <span class="pemilik-welcome-tag"><i class="fa-solid fa-notes-medical"></i> Panel Kader Puskesmas</span>
         <h1>Halo, {{ auth()->user()->name }}</h1>
         <p>Kelola jadwal pelayanan, booking dan pembayaran, layanan, serta antrean pasien hewan secara terpadu dalam satu panel.</p>
-        <div class="pemilik-welcome-actions" style="margin-top: 18px;">
-            <a href="{{ route('kader.pemesanan.index') }}" class="pemilik-btn pemilik-btn-primary">
-                <i class="fa-regular fa-calendar-check"></i>
-                <span>Booking & Pembayaran</span>
-            </a>
-            <a href="{{ route('kader.antrean.index') }}" class="pemilik-btn pemilik-btn-outline">
-                <i class="fa-solid fa-ticket"></i>
-                <span>Kelola Antrean</span>
-            </a>
-        </div>
     </div>
     <div class="pemilik-hero-visual">
         <img src="{{ asset('images/klinik-hewan.png') }}" alt="Ilustrasi Klinik Hewan KAWWAN">

@@ -64,7 +64,10 @@
                     <button class="dokter-menu-toggle" id="dokterMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>Artikel Kesehatan Hewan</h2>
+                    <div class="topbar-title-group">
+                        <h2>Kelola Artikel Kesehatan Hewan</h2>
+                        <p class="topbar-sub">Cari dan kurasi artikel dari NewsData.io API, lalu publikasikan ke halaman utama untuk pemilik hewan.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('kader.profil') }}" class="dokter-user" title="Buka halaman profil">
@@ -110,11 +113,6 @@
                          data-import-url="{{ route('kader.artikel.import') }}"
                          data-csrf="{{ csrf_token() }}"
                          data-default-img="{{ asset('images/klinik-hewan.png') }}">
-
-                    <div class="kader-head">
-                        <h3>Pencarian Artikel dari NewsData.io</h3>
-                        <p>Masukkan topik atau pilih kata kunci cepat untuk mengambil berita berbahasa Indonesia.</p>
-                    </div>
 
                     <div class="kawwan-search-row">
                         <input type="text"
@@ -210,29 +208,31 @@
                                                 {{ ($artikel->published_at ?? $artikel->created_at)?->format('d M Y') ?? '-' }}
                                             </td>
                                             <td>
-                                                <div class="kader-aksi">
-                                                    <form action="{{ route('kader.artikel.update-status', $artikel) }}" method="POST">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="hidden" name="status" value="{{ $artikel->status === 'published' ? 'draft' : 'published' }}">
-                                                        <button type="submit" class="kawwan-btn-secondary">
-                                                            <i class="fa-solid {{ $artikel->status === 'published' ? 'fa-eye-slash' : 'fa-globe' }}"></i>
-                                                            {{ $artikel->status === 'published' ? 'Jadikan Draft' : 'Publish' }}
-                                                        </button>
-                                                    </form>
-
-                                                    <form action="{{ route('kader.artikel.destroy', $artikel) }}"
-                                                          method="POST"
-                                                          data-confirm="Yakin ingin menghapus artikel ini dari daftar tersimpan?">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit"
-                                                                class="btn-icon-action is-delete"
-                                                                title="Hapus Artikel"
-                                                                aria-label="Hapus Artikel">
-                                                            <i class="fa-solid fa-trash-can"></i>
-                                                        </button>
-                                                    </form>
+                                                @php
+                                                    $artikelPayload = [
+                                                        'id' => $artikel->id,
+                                                        'judul' => $artikel->judul,
+                                                        'sumber' => $sumberLabel,
+                                                        'link' => $artikel->link,
+                                                        'kategori' => $artikel->kategori,
+                                                        'status' => $artikel->status,
+                                                        'status_label' => $artikel->status === 'published' ? 'Published' : 'Draft',
+                                                        'tanggal' => ($artikel->published_at ?? $artikel->created_at)?->format('d M Y') ?? '-',
+                                                        'deskripsi' => $artikel->deskripsi ?: 'Tidak ada ringkasan deskripsi untuk artikel ini.',
+                                                        'thumb' => $thumb,
+                                                        'toggle_url' => route('kader.artikel.update-status', $artikel),
+                                                        'next_status' => $artikel->status === 'published' ? 'draft' : 'published',
+                                                        'delete_url' => route('kader.artikel.destroy', $artikel),
+                                                    ];
+                                                @endphp
+                                                <div class="booking-actions">
+                                                    <button type="button"
+                                                            class="booking-action-btn booking-action-pay"
+                                                            onclick="openDetailArtikelKaderModal(this)"
+                                                            data-artikel='@json($artikelPayload)'>
+                                                        <i class="fa-solid fa-eye"></i>
+                                                        Detail
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -248,6 +248,84 @@
                         @endif
                     @endif
                 </section>
+
+                {{-- MODAL DETAIL & AKSI ARTIKEL KADER --}}
+                <div id="modalDetailArtikelKader" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
+                    <div class="pemilik-modal-overlay" onclick="closeDetailArtikelKaderModal()"></div>
+                    <div class="pemilik-modal-dialog kader-detail-dialog">
+                        <div class="pemilik-modal-head">
+                            <div>
+                                <h2>Detail <span>Artikel</span></h2>
+                                <p>Informasi artikel tersimpan, status publikasi, dan tindakan pengelolaan.</p>
+                            </div>
+                            <button type="button" class="pemilik-modal-close" onclick="closeDetailArtikelKaderModal()" aria-label="Tutup">&times;</button>
+                        </div>
+
+                        <div class="kader-detail-section">
+                            <div class="kader-detail-section-head">
+                                <h3><i class="fa-solid fa-newspaper"></i> Ringkasan Artikel</h3>
+                                <span id="daStatusBadge" class="kawwan-status-badge">-</span>
+                            </div>
+                            <div class="kader-detail-grid">
+                                <div class="kader-detail-item is-full">
+                                    <small>Judul Artikel</small>
+                                    <strong id="daJudul">-</strong>
+                                </div>
+                                <div class="kader-detail-item">
+                                    <small>Sumber</small>
+                                    <strong id="daSumber">-</strong>
+                                </div>
+                                <div class="kader-detail-item">
+                                    <small>Kategori</small>
+                                    <strong id="daKategori">-</strong>
+                                </div>
+                                <div class="kader-detail-item">
+                                    <small>Tanggal</small>
+                                    <strong id="daTanggal">-</strong>
+                                </div>
+                                <div class="kader-detail-item">
+                                    <small>Tautan Asli</small>
+                                    <a id="daExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="kawwan-saved-title">
+                                        Buka Artikel Sumber <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                    </a>
+                                </div>
+                                <div class="kader-detail-item is-full">
+                                    <small>Ringkasan / Deskripsi</small>
+                                    <strong id="daDeskripsi">-</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kader-detail-section">
+                            <div class="kader-detail-section-head">
+                                <h3><i class="fa-solid fa-sliders"></i> Tindakan Artikel</h3>
+                            </div>
+                            <div class="kader-status-actions">
+                                <form id="daToggleForm" method="POST" action="">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status" id="daNextStatus" value="published">
+                                    <button type="submit" id="daToggleBtn" class="kader-modal-btn is-primary">
+                                        <i class="fa-solid fa-globe"></i>
+                                        <span>Publish Artikel</span>
+                                    </button>
+                                </form>
+
+                                <form id="daDeleteForm"
+                                      method="POST"
+                                      action=""
+                                      data-confirm="Yakin ingin menghapus artikel ini dari daftar tersimpan?">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="kader-modal-btn is-danger-outline">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                        <span>Hapus Artikel</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
             </main>
         </div>

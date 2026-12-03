@@ -23,13 +23,13 @@
             <div class="kawwan-dialog-header">
                 <span class="kawwan-dialog-tag" id="kawwanConfirmTag">Konfirmasi</span>
                 <h3 class="kawwan-dialog-title" id="kawwanConfirmTitle">Konfirmasi Tindakan</h3>
+                <button type="button" class="pemilik-modal-close kawwan-dialog-close" id="kawwanConfirmCancelBtn" title="Tutup" aria-label="Tutup">&times;</button>
             </div>
             <div class="kawwan-dialog-body">
                 <p class="kawwan-dialog-desc" id="kawwanConfirmMessage">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
                 <div class="kawwan-dialog-box" id="kawwanConfirmDetail" style="display: none;"></div>
             </div>
             <div class="kawwan-dialog-actions">
-                <button type="button" class="btn btn-outline btn-sm" id="kawwanConfirmCancelBtn">Batal</button>
                 <button type="button" class="btn btn-primary btn-sm" id="kawwanConfirmOkBtn">Lanjutkan</button>
             </div>
         </div>
@@ -45,7 +45,10 @@
                     <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>{{ 'Dashboard Administrator' }}</h2>
+                    <div class="topbar-title-group">
+                        <h2>Dashboard Administrator</h2>
+                        <p class="topbar-sub">Ringkasan data operasional sistem KAWWAN dan antrean verifikasi pengguna.</p>
+                    </div>
                 </div>
 
                 <div class="admin-user">
@@ -64,16 +67,7 @@
         <span class="pemilik-welcome-tag"><i class="fa-solid fa-user-shield"></i> Panel Administrator</span>
         <h1>Halo, {{ auth()->user()->name }}</h1>
         <p>Ringkasan data operasional sistem KAWWAN dan antrean verifikasi pengguna.</p>
-        <div class="pemilik-welcome-actions" style="margin-top: 18px;">
-            <a href="{{ route('admin.verifikasi.index') }}" class="pemilik-btn pemilik-btn-primary">
-                <i class="fa-solid fa-user-check"></i>
-                <span>Kelola Verifikasi</span>
-            </a>
-            <a href="{{ route('admin.pengguna.index') }}" class="pemilik-btn pemilik-btn-outline">
-                <i class="fa-solid fa-user-plus"></i>
-                <span>Tambah Petugas</span>
-            </a>
-        </div>
+       
     </div>
     <div class="pemilik-hero-visual">
         <img src="{{ asset('images/klinik-hewan.png') }}" alt="Ilustrasi Klinik Hewan KAWWAN">
@@ -225,22 +219,22 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <div class="admin-actions-cell">
-                                        {{-- Tombol Setujui Langsung (Eye-Catching Confirm) --}}
-                                        <form id="formApproveUser_{{ $user->id }}" action="{{ route('admin.verifikasi.approve', $user) }}" method="POST" class="d-inline">
-                                            @csrf
-                                            <button type="button" class="btn btn-action is-approve" onclick="confirmApproveDashboard('{{ $user->id }}', '{{ addslashes($user->name) }}')" title="Setujui Verifikasi">
-                                                Setujui
-                                            </button>
-                                        </form>
-
-                                        {{-- Tombol Tolak (Buka Modal) --}}
-                                        <button type="button" class="btn btn-action is-reject" onclick="openRejectModal('{{ $user->id }}', '{{ addslashes($user->name) }}', '{{ $user->nik }}')" title="Tolak Verifikasi">
-                                            Tolak
-                                        </button>
-
-                                        {{-- Tombol Detail --}}
-                                        <button type="button" class="btn btn-action is-detail" onclick="openDetailModal('{{ $user->id }}')" title="Lihat Detail Lengkap">
+                                    @php
+                                        $dashVerifPayload = [
+                                            'id' => $user->id,
+                                            'name' => $user->name,
+                                            'nik' => $user->nik ?? '-',
+                                        ];
+                                    @endphp
+                                    <form id="formApproveUser_{{ $user->id }}" action="{{ route('admin.verifikasi.approve', $user) }}" method="POST" hidden>
+                                        @csrf
+                                    </form>
+                                    <div class="booking-actions">
+                                        <button type="button"
+                                                class="booking-action-btn booking-action-pay"
+                                                onclick="openAdminDashVerifModal(this)"
+                                                data-user='@json($dashVerifPayload)'>
+                                            <i class="fa-solid fa-eye"></i>
                                             Detail
                                         </button>
                                     </div>
@@ -364,7 +358,6 @@
                     </div>
                 </div>
                 <div class="admin-modal-foot">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="closeRejectModal()">Batal</button>
                     <button type="submit" class="btn btn-danger btn-sm">Konfirmasi Tolak Verifikasi</button>
                 </div>
             </form>
@@ -381,9 +374,7 @@
             <div class="admin-modal-body" id="modalDetailContent">
                 <div class="admin-modal-loading">Memuat data pengguna...</div>
             </div>
-            <div class="admin-modal-foot">
-                <button type="button" class="btn btn-outline btn-sm" onclick="closeDetailModal()">Tutup</button>
-            </div>
+            <div id="adminDashModalActions" class="admin-modal-actions-wrap" hidden></div>
         </div>
     </div>
 
@@ -526,6 +517,46 @@
         } catch (e) {
             content.innerHTML = `<div class="admin-alert is-error">Gagal mengambil data pengguna: ${e.message}</div>`;
         }
+    }
+
+    function openAdminDashVerifModal(triggerBtn) {
+        let u = {};
+        try {
+            u = JSON.parse(triggerBtn.getAttribute('data-user') || '{}');
+        } catch {
+            return;
+        }
+
+        openDetailModal(u.id);
+
+        const actionsWrap = document.getElementById('adminDashModalActions');
+        if (!actionsWrap) return;
+
+        actionsWrap.hidden = false;
+        actionsWrap.innerHTML = `
+            <div class="kader-detail-section" style="margin-bottom: 0;">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-sliders"></i> Tindakan Verifikasi</h3>
+                </div>
+                <div class="kader-status-actions">
+                    <button type="button" class="kader-modal-btn is-success" data-act="approve">
+                        <i class="fa-solid fa-check"></i> Setujui Verifikasi
+                    </button>
+                    <button type="button" class="kader-modal-btn is-danger-outline" data-act="reject">
+                        <i class="fa-solid fa-xmark"></i> Tolak Verifikasi
+                    </button>
+                </div>
+            </div>
+        `;
+
+        actionsWrap.querySelector('[data-act="approve"]')?.addEventListener('click', () => {
+            closeDetailModal();
+            confirmApproveDashboard(u.id, u.name);
+        });
+        actionsWrap.querySelector('[data-act="reject"]')?.addEventListener('click', () => {
+            closeDetailModal();
+            openRejectModal(u.id, u.name, u.nik);
+        });
     }
 
     function closeDetailModal() {

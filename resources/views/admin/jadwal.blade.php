@@ -24,7 +24,10 @@
                     <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>Jadwal Pelayanan</h2>
+                    <div class="topbar-title-group">
+                        <h2>Jadwal Pelayanan</h2>
+                        <p class="topbar-sub">Kelola jadwal praktik dokter hewan, kuota pelayanan, dan ketersediaan sesi kunjungan.</p>
+                    </div>
                 </div>
 
                 <div class="admin-user">
@@ -112,10 +115,17 @@
                                 <option value="tutup" {{ $statusFilter === 'tutup' ? 'selected' : '' }}>Tutup</option>
                             </select>
                         </div>
+<<<<<<< HEAD
                         <button type="submit" class="btn btn-primary btn-sm">Cari</button>
                         @if ($search !== '' || $statusFilter !== 'semua')
                             <a href="{{ route('admin.jadwal.index') }}" class="btn btn-outline btn-sm">Reset</a>
                         @endif
+=======
+                        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                        <a href="{{ route('admin.jadwal.index') }}" class="booking-btn booking-btn-reset-icon" title="Reset Filter" aria-label="Reset Filter">
+                            <i class="fa-solid fa-xmark"></i>
+                        </a>
+>>>>>>> 0c38622 (memperbaiki tampilan agar konsisten)
                     </form>
 
                     @if ($jadwalList->isEmpty())
@@ -147,40 +157,43 @@
                                             <td>{{ $j->kuota ?? 'Tanpa batas' }}</td>
                                             <td>{{ $j->pemesanan_count }} pemesanan</td>
                                             <td>
-                                                <form action="{{ route('admin.jadwal.status', $j) }}" method="POST" class="d-inline">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <select name="status" class="form-control admin-select-sm" onchange="this.form.submit()">
-                                                        <option value="tersedia" {{ $j->status === 'tersedia' ? 'selected' : '' }}>Tersedia</option>
-                                                        <option value="penuh" {{ $j->status === 'penuh' ? 'selected' : '' }}>Penuh</option>
-                                                        <option value="tutup" {{ $j->status === 'tutup' ? 'selected' : '' }}>Tutup</option>
-                                                    </select>
-                                                </form>
+                                                @php
+                                                    $jadwalBadge = match($j->status) {
+                                                        'tersedia' => 'is-aktif',
+                                                        'penuh' => 'is-menunggu',
+                                                        default => 'is-ditolak',
+                                                    };
+                                                @endphp
+                                                <span class="admin-status-badge {{ $jadwalBadge }}">{{ ucfirst($j->status) }}</span>
                                             </td>
                                             <td>
-                                                <div class="admin-actions-cell">
+                                                @php
+                                                    $jadwalAdminPayload = [
+                                                        'id' => $j->id,
+                                                        'dokter_id' => $j->dokter_id,
+                                                        'dokter_name' => $j->dokter?->name ?? 'Dokter Puskeswan',
+                                                        'tanggal' => $j->tanggal->format('Y-m-d'),
+                                                        'tanggal_label' => $j->tanggal->translatedFormat('l, d F Y'),
+                                                        'waktu_mulai' => substr($j->waktu_mulai, 0, 5),
+                                                        'waktu_selesai' => substr($j->waktu_selesai, 0, 5),
+                                                        'waktu_label' => substr($j->waktu_mulai, 0, 5) . ' - ' . substr($j->waktu_selesai, 0, 5) . ' WIB',
+                                                        'kuota' => $j->kuota,
+                                                        'kuota_label' => $j->kuota ?? 'Tanpa batas',
+                                                        'pemesanan_label' => $j->pemesanan_count . ' pemesanan',
+                                                        'status' => $j->status,
+                                                        'status_label' => ucfirst($j->status),
+                                                        'status_url' => route('admin.jadwal.status', $j),
+                                                        'delete_url' => route('admin.jadwal.destroy', $j),
+                                                    ];
+                                                @endphp
+                                                <div class="booking-actions">
                                                     <button type="button"
-                                                            class="btn-icon-action is-edit"
-                                                            title="Edit Jadwal"
-                                                            aria-label="Edit Jadwal"
-                                                            onclick="openEditJadwalModal({{ json_encode([
-                                                                'id' => $j->id,
-                                                                'dokter_id' => $j->dokter_id,
-                                                                'tanggal' => $j->tanggal->format('Y-m-d'),
-                                                                'waktu_mulai' => substr($j->waktu_mulai, 0, 5),
-                                                                'waktu_selesai' => substr($j->waktu_selesai, 0, 5),
-                                                                'kuota' => $j->kuota,
-                                                                'status' => $j->status,
-                                                            ]) }})">
-                                                        <i class="fa-solid fa-pen-to-square"></i>
+                                                            class="booking-action-btn booking-action-pay"
+                                                            onclick="openDetailJadwalAdminModal(this)"
+                                                            data-jadwal='@json($jadwalAdminPayload)'>
+                                                        <i class="fa-solid fa-eye"></i>
+                                                        Detail
                                                     </button>
-                                                    <form action="{{ route('admin.jadwal.destroy', $j) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus jadwal ini?')">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit" class="btn-icon-action is-delete" title="Hapus Jadwal" aria-label="Hapus Jadwal">
-                                                            <i class="fa-solid fa-trash-can"></i>
-                                                        </button>
-                                                    </form>
                                                 </div>
                                             </td>
                                         </tr>
@@ -201,6 +214,73 @@
         $editId = session('edit_jadwal_id');
         $isEditError = $errors->any() && $editId;
     @endphp
+
+    {{-- Modal Detail & Aksi Jadwal Admin --}}
+    <div id="modalDetailJadwalAdmin" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="pemilik-modal-overlay" onclick="closeDetailJadwalAdminModal()"></div>
+        <div class="pemilik-modal-dialog kader-detail-dialog">
+            <div class="pemilik-modal-head">
+                <div>
+                    <h2>Detail <span>Jadwal Pelayanan</span></h2>
+                    <p>Informasi jadwal praktik dokter, kuota pasien, dan tindakan pengelolaan.</p>
+                </div>
+                <button type="button" class="pemilik-modal-close" onclick="closeDetailJadwalAdminModal()" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-regular fa-calendar-check"></i> Informasi Jadwal Pelayanan</h3>
+                    <span id="djaStatusBadge" class="admin-status-badge">-</span>
+                </div>
+                <div class="kader-detail-grid">
+                    <div class="kader-detail-item">
+                        <small>Tanggal Praktik</small>
+                        <strong id="djaTanggal">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Waktu Praktik</small>
+                        <strong id="djaWaktu">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Dokter Hewan</small>
+                        <strong id="djaDokter">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Kuota Maksimal</small>
+                        <strong id="djaKuota">-</strong>
+                    </div>
+                    <div class="kader-detail-item is-full">
+                        <small>Total Pemesanan</small>
+                        <strong id="djaPemesanan">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-sliders"></i> Tindakan Jadwal</h3>
+                </div>
+                <div class="kader-status-actions">
+                    <button type="button" class="kader-modal-btn is-primary" id="djaEditBtn">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <span>Edit Jadwal Pelayanan</span>
+                    </button>
+
+                    <form id="djaDeleteForm"
+                          method="POST"
+                          action=""
+                          data-confirm="Yakin ingin menghapus jadwal pelayanan ini?">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="kader-modal-btn is-danger-outline">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Hapus Jadwal</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
 
     {{-- Modal Tambah / Edit Jadwal --}}
     <div id="modalTambahJadwal" class="pemilik-modal {{ $errors->any() ? 'is-open' : '' }}" role="dialog" aria-modal="true">
@@ -259,7 +339,6 @@
                     </div>
                 </div>
                 <div class="pemilik-form-actions" style="justify-content: flex-end; margin-top: 6px;">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="closeJadwalModal()">Batal</button>
                     <button type="submit" class="btn btn-primary btn-sm" id="jadwalSubmitBtn">{{ $isEditError ? 'Simpan Perubahan' : 'Simpan Jadwal' }}</button>
                 </div>
             </form>

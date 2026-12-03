@@ -249,3 +249,9 @@ Route::middleware(['auth', 'role:kader'])
             ->name('profil.update');
 
     });
+
+// Pastikan halaman 404 tetap melewati middleware web (session & auth)
+// agar error handling mengenali role pengguna yang sedang login.
+Route::fallback(function () {
+    abort(404);
+});

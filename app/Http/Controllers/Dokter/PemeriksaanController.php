@@ -98,17 +98,22 @@ class PemeriksaanController extends Controller
             $pemesanan->update(['status' => 'sedang_dilayani']);
         });
 
-        return redirect()->route('dokter.pemeriksaan.show', $antrean)
-            ->with('success', 'Pemeriksaan dimulai.');
+        return redirect()->route('dokter.pemeriksaan.index', ['tanggal' => $antrean->tanggal->toDateString()])
+            ->with('success', 'Pemeriksaan dimulai. Silakan klik Periksa untuk mengisi hasil pemeriksaan.');
     }
 
-    // Simpan hasil pemeriksaan: sedang_dilayani -> selesai
+    // Simpan hasil pemeriksaan: sedang_dilayani (atau menunggu yang sudah dikonfirmasi) -> selesai
     public function simpan(Request $request, Antrean $antrean): RedirectResponse
     {
         $this->pastikanMilikSaya($antrean);
 
-        if ($antrean->status !== 'sedang_dilayani') {
-            return back()->with('error', 'Mulai pemeriksaan terlebih dahulu.');
+        $antrean->loadMissing('pemesanan');
+
+        $bolehLangsungSimpan = $antrean->status === 'sedang_dilayani'
+            || ($antrean->status === 'menunggu' && in_array($antrean->pemesanan?->status, ['dikonfirmasi', 'sedang_dilayani'], true));
+
+        if (! $bolehLangsungSimpan) {
+            return back()->with('error', 'Pasien belum dikonfirmasi kehadirannya oleh Kader.');
         }
 
         $data = $request->validate([

@@ -34,10 +34,10 @@
                     Jadwal Pelayanan
                 </a>
                 <a href="{{ route('kader.pemesanan.index') }}" class="{{ request()->routeIs('kader.pemesanan.*') || request()->routeIs('kader.pembayaran.*') ? 'active' : '' }}">
-                    Booking & Pembayaran
+                    Booking &amp; Pembayaran
                 </a>
                 <a href="{{ route('kader.layanan.index') }}" class="{{ request()->routeIs('kader.layanan.*') ? 'active' : '' }}">
-                    Layanan & Harga
+                    Layanan &amp; Harga
                 </a>
                 <a href="{{ route('kader.antrean.index') }}" class="{{ request()->routeIs('kader.antrean.*') ? 'active' : '' }}">
                     Antrean
@@ -64,7 +64,10 @@
                     <button class="dokter-menu-toggle" id="dokterMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>{{ isset($pemilik) ? 'Daftarkan Booking' : 'Booking & Pembayaran' }}</h2>
+                    <div class="topbar-title-group">
+                        <h2>{{ isset($pemilik) ? 'Daftarkan Booking' : 'Pemesanan Pelayanan Hewan' }}</h2>
+                        <p class="topbar-sub">Pantau booking yang masuk, konfirmasi kehadiran hewan, dan periksa status pembayarannya.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('kader.profil') }}" class="dokter-user" title="Buka halaman profil">
@@ -134,7 +137,7 @@
 
             <div class="kader-aksi">
                 <button type="submit" class="btn btn-primary">Simpan &amp; lanjut ke pembayaran</button>
-                <a href="{{ route('kader.pemesanan.index') }}" class="btn btn-outline">Batal</a>
+                <a href="{{ route('kader.pemesanan.index') }}" class="booking-btn booking-btn-reset-icon" title="Batal" aria-label="Batal"><i class="fa-solid fa-xmark"></i></a>
             </div>
         </form>
     </section>
@@ -158,73 +161,32 @@
 
         <section class="booking-panel">
 
-            <div class="kader-head">
-                <h3>Pemesanan Pelayanan Hewan</h3>
-                <p>Pantau booking yang masuk, konfirmasi kehadiran hewan, dan periksa status pembayarannya.</p>
-            </div>
-
-            {{-- PENCARIAN DAN FILTER --}}
+            {{-- PENCARIAN DAN FILTER (SATU BARIS) --}}
             <form method="GET"
                   action="{{ route('kader.pemesanan.index') }}"
-                  class="booking-toolbar">
+                  class="booking-toolbar booking-toolbar-single">
 
-                <div class="booking-search">
-                    <label for="filterCari">Cari pemesanan</label>
-                    <input
-                        type="text"
-                        id="filterCari"
-                        name="cari"
-                        value="{{ $cari ?? '' }}"
-                        placeholder="Cari berdasarkan nama pemilik atau jenis hewan..."
-                    >
-                </div>
-
-                <div class="booking-filter-row">
-
-                    <div class="booking-filter-item">
-                        <label for="filterTanggal">Tanggal pelayanan</label>
+                <div class="booking-filter-row booking-filter-row-single">
+                    <div class="booking-search booking-search-inline">
+                        <label for="filterCari">Cari nama pemilik</label>
                         <input
-                            type="date"
-                            id="filterTanggal"
-                            name="tanggal"
-                            value="{{ $tanggal ?? '' }}"
+                            type="text"
+                            id="filterCari"
+                            name="cari"
+                            value="{{ $cari ?? '' }}"
+                            placeholder="Cari berdasarkan nama pemilik..."
                         >
                     </div>
 
-                    <div class="booking-filter-item">
-                        <label for="filterStatus">Status pemesanan</label>
-                        <select id="filterStatus" name="status">
-                            <option value="">Semua status</option>
-
-                            @foreach ($labelStatus as $kode => $label)
-                                <option value="{{ $kode }}"
-                                    @selected(($status ?? '') === $kode)>
-                                    {{ $label }}
+                    <div class="booking-filter-item booking-date-inline">
+                        <label for="filterJenisHewan">Jenis hewan</label>
+                        <select id="filterJenisHewan" name="jenis_hewan" onchange="this.form.submit()">
+                            <option value="">Semua jenis hewan</option>
+                            @foreach ($daftarJenisHewan ?? [] as $jh)
+                                <option value="{{ strtolower($jh) }}" @selected(strtolower($jenisHewan ?? '') === strtolower($jh))>
+                                    {{ $jh }}
                                 </option>
                             @endforeach
-                        </select>
-                    </div>
-
-                    <div class="booking-filter-item">
-                        <label for="filterPembayaran">Status pembayaran</label>
-                        <select id="filterPembayaran" name="status_pembayaran">
-                            <option value="">Semua status</option>
-                            <option value="belum_dibayar"
-                                @selected(($statusPembayaran ?? '') === 'belum_dibayar')>
-                                Belum Dibayar
-                            </option>
-                            <option value="menunggu_verifikasi"
-                                @selected(($statusPembayaran ?? '') === 'menunggu_verifikasi')>
-                                Menunggu Verifikasi
-                            </option>
-                            <option value="lunas"
-                                @selected(($statusPembayaran ?? '') === 'lunas')>
-                                Lunas
-                            </option>
-                            <option value="ditolak"
-                                @selected(($statusPembayaran ?? '') === 'ditolak')>
-                                Ditolak
-                            </option>
                         </select>
                     </div>
 
@@ -232,16 +194,16 @@
                         <button type="submit"
                                 class="booking-btn booking-btn-primary">
                             <i class="fa-solid fa-filter"></i>
-                            Terapkan
+                            Filter
                         </button>
 
                         <a href="{{ route('kader.pemesanan.index') }}"
-                           class="booking-btn booking-btn-secondary">
-                            <i class="fa-solid fa-rotate-left"></i>
-                            Reset
+                           class="booking-btn booking-btn-reset-icon"
+                           title="Reset Filter"
+                           aria-label="Reset Filter">
+                            <i class="fa-solid fa-xmark"></i>
                         </a>
                     </div>
-
                 </div>
             </form>
 
@@ -253,12 +215,6 @@
                     <span class="booking-count">
                         {{ $pemesanan->total() }} pemesanan ditemukan
                     </span>
-
-                    <a href="{{ route('kader.pemesanan.create') }}"
-                       class="booking-btn booking-btn-secondary">
-                        <i class="fa-solid fa-plus"></i>
-                        Daftarkan Booking
-                    </a>
                 </div>
             </div>
 
@@ -295,6 +251,58 @@
                                     $statusTampilan = $p->status === 'dikonfirmasi'
                                         ? 'Hadir'
                                         : ($labelStatus[$p->status] ?? ucfirst($p->status));
+
+                                    $metodeLabel = $bayar ? match ($bayar->metode) {
+                                        'qris'             => 'QRIS',
+                                        'gopay'            => 'GoPay',
+                                        'ovo'              => 'OVO',
+                                        'dana'             => 'DANA',
+                                        'transfer_bca'     => 'Transfer BCA',
+                                        'transfer_bri'     => 'Transfer BRI',
+                                        'transfer_mandiri' => 'Transfer Mandiri',
+                                        'transfer_bni'     => 'Transfer BNI',
+                                        default            => strtoupper($bayar->metode),
+                                    } : '-';
+
+                                    $layananItems = $p->pemesananLayanan->isNotEmpty()
+                                        ? $p->pemesananLayanan->map(fn ($pl) => ($pl->layanan?->nama ?? '-') . ($pl->dokter ? ' (' . $pl->dokter->name . ')' : ''))->values()->all()
+                                        : ['Pelayanan Umum'];
+
+                                    $antreanNumbers = $p->antrean->isNotEmpty()
+                                        ? $p->antrean->map(fn ($a) => $a->nomor_antrean . ($a->dokter ? ' — ' . $a->dokter->name : ''))->values()->all()
+                                        : [];
+
+                                    $detailPayload = [
+                                        'id' => $p->id,
+                                        'pemilik' => $p->user?->name ?? '-',
+                                        'telepon' => $p->user?->nomor_telepon ?? '-',
+                                        'hewan' => ucfirst($p->hewan?->jenis ?? '-') . ($p->hewan?->ras ? ' (' . $p->hewan->ras . ')' : ''),
+                                        'tanggal' => $p->jadwalPelayanan?->tanggal?->format('d M Y') ?? '-',
+                                        'waktu' => $p->jadwalPelayanan
+                                            ? substr($p->jadwalPelayanan->waktu_mulai, 0, 5) . ' - ' . substr($p->jadwalPelayanan->waktu_selesai, 0, 5) . ' WIB'
+                                            : '-',
+                                        'dokter_jadwal' => $p->jadwalPelayanan?->dokter?->name ?? '-',
+                                        'layanan' => $layananItems,
+                                        'antrean' => $antreanNumbers,
+                                        'status' => $p->status,
+                                        'status_label' => $statusTampilan,
+                                        'status_url' => route('kader.pemesanan.status', $p),
+                                        'transisi' => $transisi[$p->status] ?? [],
+                                        'pembayaran' => $bayar ? [
+                                            'status' => $bayar->status,
+                                            'jumlah' => 'Rp ' . number_format($bayar->jumlah, 0, ',', '.'),
+                                            'metode' => $metodeLabel,
+                                            'dibayar_at' => $bayar->dibayar_at
+                                                ? $bayar->dibayar_at->setTimezone('Asia/Jakarta')->format('d M Y H:i') . ' WIB'
+                                                : '-',
+                                            'bukti_url' => $bayar->bukti_pembayaran
+                                                ? asset('storage/' . $bayar->bukti_pembayaran)
+                                                : null,
+                                            'catatan' => $bayar->catatan,
+                                            'verifikasi_url' => route('kader.pembayaran.verifikasi', $p),
+                                            'tolak_url' => route('kader.pembayaran.tolak', $p),
+                                        ] : null,
+                                    ];
                                 @endphp
 
                                 <tr>
@@ -369,7 +377,7 @@
 
                                                 <span class="booking-sub-text">
                                                     Rp {{ number_format($bayar->jumlah, 0, ',', '.') }}
-                                                    · {{ strtoupper($bayar->metode) }}
+                                                    · {{ $metodeLabel }}
                                                 </span>
                                             @else
                                                 <span class="booking-payment-label booking-unpaid">
@@ -382,41 +390,13 @@
                                     {{-- AKSI --}}
                                     <td>
                                         <div class="booking-actions">
-
-                                            @if ($bayar)
-                                                <a href="{{ route('kader.pembayaran.show', $p) }}"
-                                                   class="booking-action-btn booking-action-pay">
-                                                    <i class="fa-solid fa-eye"></i>
-                                                    Periksa Pembayaran
-                                                </a>
-                                            @endif
-
-                                            @foreach ($transisi[$p->status] ?? [] as $kode => $label)
-
-                                                <form method="POST"
-                                                      action="{{ route('kader.pemesanan.status', $p) }}">
-                                                    @csrf
-                                                    @method('PATCH')
-
-                                                    <input
-                                                        type="hidden"
-                                                        name="status"
-                                                        value="{{ $kode }}"
-                                                    >
-
-                                                    <button
-                                                        type="{{ $kode === 'dibatalkan' ? 'button' : 'submit' }}"
-                                                        class="booking-action-btn"
-                                                        @if ($kode === 'dibatalkan')
-                                                            data-action="open-booking-modal"
-                                                        @endif
-                                                    >
-                                                        {{ $label }}
-                                                    </button>
-                                                </form>
-
-                                            @endforeach
-
+                                            <button type="button"
+                                                    class="booking-action-btn booking-action-pay"
+                                                    onclick="openKaderDetailModal(this)"
+                                                    data-detail='@json($detailPayload)'>
+                                                <i class="fa-solid fa-eye"></i>
+                                                Detail
+                                            </button>
                                         </div>
                                     </td>
 
@@ -438,35 +418,117 @@
         </section>
     </div>
 
-    {{-- MODAL KONFIRMASI PEMBATALAN --}}
-    <div class="booking-modal-overlay" id="bookingCancelModal">
-        <div class="booking-modal">
-
-            <div class="booking-modal-icon">
-                <i class="fa-solid fa-triangle-exclamation"></i>
+    {{-- MODAL DETAIL PEMESANAN, PEMBAYARAN & AKSI KADER --}}
+    <div id="kaderDetailModal" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="pemilik-modal-overlay" onclick="closeKaderDetailModal()"></div>
+        <div class="pemilik-modal-dialog kader-detail-dialog">
+            <div class="pemilik-modal-head">
+                <div>
+                    <h2>Detail <span>Pemesanan</span></h2>
+                    <p>Informasi booking, verifikasi pembayaran, dan tindakan pesanan.</p>
+                </div>
+                <button type="button" class="pemilik-modal-close" onclick="closeKaderDetailModal()" aria-label="Tutup">&times;</button>
             </div>
 
-            <h3>Batalkan Pemesanan?</h3>
+            {{-- RINGKASAN PEMESANAN --}}
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-regular fa-calendar-check"></i> Informasi Pemesanan</h3>
+                    <span id="kdStatusBadge" class="booking-status">-</span>
+                </div>
+                <div class="kader-detail-grid">
+                    <div class="kader-detail-item">
+                        <small>Pemilik Hewan</small>
+                        <strong id="kdPemilik">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Jenis Hewan</small>
+                        <strong id="kdHewan">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Jadwal Pelayanan</small>
+                        <strong id="kdJadwal">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Nomor Antrean</small>
+                        <strong id="kdAntrean">-</strong>
+                    </div>
+                    <div class="kader-detail-item is-full">
+                        <small>Layanan &amp; Dokter</small>
+                        <strong id="kdLayanan">-</strong>
+                    </div>
+                </div>
+            </div>
 
-            <p>
-                Apakah kamu yakin ingin membatalkan pemesanan ini?
-                Tindakan ini akan mengubah status booking menjadi dibatalkan.
-            </p>
+            {{-- INFORMASI & VERIFIKASI PEMBAYARAN --}}
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-wallet"></i> Pembayaran</h3>
+                    <span id="kdPayBadge" class="booking-payment-label booking-unpaid">Belum Dibayar</span>
+                </div>
 
-            <div class="booking-modal-actions">
+                <div id="kdPayEmpty" class="kader-detail-empty" hidden>
+                    Pemilik hewan belum mengirimkan pembayaran untuk booking ini.
+                </div>
 
-                <button type="button"
-                        class="booking-modal-back"
-                        id="bookingModalBackBtn">
-                    Kembali
-                </button>
+                <div id="kdPayContent" hidden>
+                    <div class="kader-detail-grid">
+                        <div class="kader-detail-item">
+                            <small>Nominal</small>
+                            <strong id="kdPayJumlah">-</strong>
+                        </div>
+                        <div class="kader-detail-item">
+                            <small>Metode</small>
+                            <strong id="kdPayMetode">-</strong>
+                        </div>
+                        <div class="kader-detail-item is-full">
+                            <small>Waktu Verifikasi</small>
+                            <strong id="kdPayWaktu">-</strong>
+                        </div>
+                    </div>
 
-                <button type="button"
-                        class="booking-modal-confirm"
-                        id="bookingModalConfirmBtn">
-                    Ya, Batalkan
-                </button>
+                    <div id="kdProofWrap" class="kader-proof-wrap" hidden>
+                        <a id="kdProofLink" href="#" target="_blank" rel="noopener noreferrer">
+                            <img id="kdProofImg" src="" alt="Bukti pembayaran" class="kader-proof-thumb">
+                        </a>
+                        <small>Klik gambar untuk melihat ukuran penuh.</small>
+                    </div>
 
+                    <div id="kdPayRejectNote" class="kader-reject-note" hidden></div>
+
+                    {{-- Aksi Verifikasi / Tolak Pembayaran (jika menunggu_verifikasi) --}}
+                    <div id="kdPayActionsWrap" class="kader-pay-actions" hidden>
+                        <form id="kdVerifyForm" method="POST" action="" data-confirm="Apakah bukti pembayaran ini valid dan ingin diverifikasi?">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="kader-modal-btn is-success">
+                                <i class="fa-solid fa-check"></i> Verifikasi Pembayaran
+                            </button>
+                        </form>
+
+                        <button type="button" class="kader-modal-btn is-danger-outline" id="kdToggleRejectBtn" onclick="toggleKaderRejectForm()">
+                            <i class="fa-solid fa-xmark"></i> Tolak Pembayaran
+                        </button>
+                    </div>
+
+                    <form id="kdRejectForm" method="POST" action="" class="kader-reject-box" data-confirm="Yakin ingin menolak bukti pembayaran ini?" hidden>
+                        @csrf
+                        @method('PATCH')
+                        <label for="kdRejectCatatan">Alasan Penolakan *</label>
+                        <textarea id="kdRejectCatatan" name="catatan" rows="2" maxlength="500" placeholder="Tuliskan alasan jika bukti pembayaran tidak valid..." required></textarea>
+                        <div class="kader-reject-submit">
+                            <button type="submit" class="kader-modal-btn is-danger">Kirim Penolakan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            {{-- TINDAKAN STATUS BOOKING --}}
+            <div id="kdStatusActionsSection" class="kader-detail-section" hidden>
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-sliders"></i> Tindakan Pemesanan</h3>
+                </div>
+                <div id="kdStatusActions" class="kader-status-actions" data-csrf="{{ csrf_token() }}"></div>
             </div>
         </div>
     </div>
@@ -478,3 +540,4 @@
 
 </body>
 </html>
+

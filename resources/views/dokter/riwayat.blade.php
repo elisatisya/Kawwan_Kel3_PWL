@@ -60,7 +60,10 @@
                     <button class="dokter-menu-toggle" id="dokterMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>{{ isset($hewan) ? 'Catatan Pasien' : 'Riwayat Pemeriksaan' }}</h2>
+                    <div class="topbar-title-group">
+                        <h2>{{ isset($hewan) ? 'Catatan Pasien' : 'Riwayat Pemeriksaan Pasien' }}</h2>
+                        <p class="topbar-sub">Daftar pasien hewan dan catatan rekam medis hasil pemeriksaan.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('dokter.profil') }}" class="dokter-user" title="Buka halaman profil">
@@ -136,10 +139,12 @@
                             </div>
                         </div>
 
-                        <section class="dokter-card">
-                            <form method="GET" action="{{ route('dokter.riwayat.index') }}" class="riwayat-search">
+                        <form method="GET" action="{{ route('dokter.riwayat.index') }}" class="riwayat-search">
                                 <input type="text" name="q" value="{{ $q }}" placeholder="Cari jenis hewan atau pemilik...">
                                 <button type="submit" class="btn btn-primary">Cari</button>
+                                <a href="{{ route('dokter.riwayat.index') }}" class="booking-btn booking-btn-reset-icon" title="Reset Pencarian" aria-label="Reset Pencarian">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </a>
                             </form>
 
                             @if ($pasien->isEmpty())
@@ -162,6 +167,34 @@
                                                 @php
                                                     $catatan = $h->pemesanan->pluck('pemeriksaan')->filter();
                                                     $terakhir = $catatan->sortByDesc('created_at')->first()?->created_at;
+                                                    $records = $h->pemesanan
+                                                        ->filter(fn ($pm) => $pm->pemeriksaan !== null)
+                                                        ->sortByDesc(fn ($pm) => $pm->pemeriksaan->created_at)
+                                                        ->map(function ($pm) {
+                                                            $r = $pm->pemeriksaan;
+                                                            $ant = $pm->antrean->first();
+                                                            return [
+                                                                'tanggal' => $r->created_at->format('d M Y, H:i') . ' WIB',
+                                                                'status' => $pm->status,
+                                                                'status_label' => \Illuminate\Support\Str::headline($pm->status),
+                                                                'keluhan' => $r->keluhan ?: '-',
+                                                                'hasil_pemeriksaan' => $r->hasil_pemeriksaan ?: '-',
+                                                                'tindakan' => $r->tindakan ?: '-',
+                                                                'catatan' => $r->catatan ?: '-',
+                                                                'cetak_url' => $ant ? route('dokter.pemeriksaan.cetak', $ant) : null,
+                                                            ];
+                                                        })
+                                                        ->values()
+                                                        ->all();
+
+                                                    $riwayatPayload = [
+                                                        'hewan' => ucfirst($h->jenis) . ($h->ras ? ' (' . $h->ras . ')' : ''),
+                                                        'kelamin' => ucfirst($h->jenis_kelamin),
+                                                        'umur' => $h->umur ?? '-',
+                                                        'pemilik' => $h->pemilik?->name ?? '-',
+                                                        'telepon' => $h->pemilik?->nomor_telepon ?: '-',
+                                                        'records' => $records,
+                                                    ];
                                                 @endphp
                                                 <tr>
                                                     <td><strong>{{ ucfirst($h->jenis) }}</strong></td>
@@ -169,7 +202,17 @@
                                                     <td>{{ $h->pemilik?->name ?? '-' }}</td>
                                                     <td>{{ $catatan->count() }}</td>
                                                     <td>{{ $terakhir ? $terakhir->format('d M Y') : '-' }}</td>
-                                                    <td><a href="{{ route('dokter.riwayat.show', $h) }}" class="riwayat-link">Lihat catatan</a></td>
+                                                    <td>
+                                                        <div class="booking-actions">
+                                                            <button type="button"
+                                                                    class="booking-action-btn booking-action-pay dokter-action-trigger"
+                                                                    onclick="openRiwayatDokterModal(this)"
+                                                                    data-riwayat='@json($riwayatPayload)'>
+                                                                <i class="fa-solid fa-eye"></i>
+                                                                Detail
+                                                            </button>
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
@@ -178,12 +221,51 @@
 
                                 {{ $pasien->links() }}
                             @endif
-                        </section>
                     </section>
                 @endisset
             </main>
         </div>
 
+    </div>
+
+    {{-- Modal Popup Detail Riwayat Pemeriksaan Pasien --}}
+    <div id="modalRiwayatDokter" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="pemilik-modal-overlay" onclick="closeRiwayatDokterModal()"></div>
+        <div class="pemilik-modal-dialog kader-detail-dialog">
+            <div class="pemilik-modal-head">
+                <div>
+                    <h2>Riwayat <span id="drModalHewan">-</span></h2>
+                    <p>Identitas pasien hewan dan seluruh catatan rekam medis dokter.</p>
+                </div>
+                <button type="button" class="pemilik-modal-close" onclick="closeRiwayatDokterModal()" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-paw"></i> Identitas Pasien</h3>
+                </div>
+                <div class="kader-detail-grid">
+                    <div class="kader-detail-item">
+                        <small>Pemilik</small>
+                        <strong id="drPemilik">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Telepon</small>
+                        <strong id="drTelepon">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Jenis Kelamin</small>
+                        <strong id="drKelamin">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Umur</small>
+                        <strong id="drUmur">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div id="drRecordsList" class="dr-records-list"></div>
+        </div>
     </div>
 
 </body>

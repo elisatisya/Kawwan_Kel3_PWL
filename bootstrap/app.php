@@ -23,10 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 return '/';
             }
 
-            return match ($user->role) {
-                \App\Models\User::ROLE_ADMIN => route('admin.dashboard'),
-                \App\Models\User::ROLE_DOKTER, 'dokter' => route('dokter.dashboard'),
-                \App\Models\User::ROLE_KADER => route('kader.dashboard'),
+            return match (true) {
+                $user->isAdmin() => route('admin.dashboard'),
+                $user->isDokter() => route('dokter.dashboard'),
+                $user->isKader() => route('kader.dashboard'),
                 default => route('pemilik.dashboard'),
             };
         });

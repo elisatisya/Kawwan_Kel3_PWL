@@ -24,7 +24,10 @@
                     <button class="pemilik-menu-toggle" id="pemilikMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>Dashboard Pemilik Hewan</h2>
+                    <div class="topbar-title-group">
+                        <h2>Dashboard Pemilik Hewan</h2>
+                        <p class="topbar-sub">Kelola data kesehatan hewan peliharaan, jadwal puskeswan, dan status antrean Anda.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('pemilik.profil') }}" class="pemilik-user-profile" title="Lihat Profil">
@@ -50,16 +53,7 @@
             <span class="pemilik-welcome-tag"><i class="fa-solid fa-paw"></i> Portal Pemilik Hewan</span>
             <h1>Halo, {{ $user->name }}</h1>
             <p>Kelola data kesehatan hewan peliharaan Anda, lihat jadwal dan layanan puskeswan yang tersedia, serta pantau status antrean secara terpadu.</p>
-            <div class="pemilik-welcome-actions" style="margin-top: 18px;">
-                <a href="{{ route('pemilik.pemesanan.index') }}" class="pemilik-btn pemilik-btn-primary">
-                    <i class="fa-regular fa-calendar-check"></i>
-                    <span>Pesan Antrean Pelayanan</span>
-                </a>
-                <a href="{{ route('pemilik.hewan.index') }}" class="pemilik-btn pemilik-btn-outline">
-                    <i class="fa-solid fa-paw"></i>
-                    <span>Kelola Data Hewan</span>
-                </a>
-            </div>
+            
         </div>
         <div class="pemilik-hero-visual">
             <img src="{{ asset('images/klinik-hewan.png') }}" alt="Ilustrasi Klinik Hewan KAWWAN">

@@ -58,7 +58,10 @@
                     <button class="dokter-menu-toggle" id="dokterMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>Jadwal Praktik</h2>
+                    <div class="topbar-title-group">
+                        <h2>Jadwal Praktik Dokter</h2>
+                        <p class="topbar-sub">Kelola jadwal praktik Anda, pantau jadwal seluruh dokter, dan kalender mingguan.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('dokter.profil') }}" class="dokter-user" title="Buka halaman profil">
@@ -91,9 +94,9 @@
                             <h3>Daftar Jadwal Praktik</h3>
                             <p class="dokter-card-sub">Jadwal praktik {{ trim((auth()->user()->gelar_depan ?? '').' '.auth()->user()->name.(auth()->user()->gelar_belakang ? ', '.auth()->user()->gelar_belakang : '')) }}</p>
                         </div>
-                        <a href="{{ route('dokter.jadwal.create') }}" class="btn btn-primary btn-sm">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openTambahJadwalDokterModal()">
                             <i class="fa-solid fa-plus"></i> Tambah Jadwal
-                        </a>
+                        </button>
                     </div>
 
                     <div class="jadwal-tabs">
@@ -157,6 +160,9 @@
                             </div>
 
                             <button type="submit" class="btn btn-primary">Tampilkan</button>
+                            <a href="{{ route('dokter.jadwal.index', ['lihat' => 'semua']) }}" class="booking-btn booking-btn-reset-icon" title="Reset Filter" aria-label="Reset Filter">
+                                <i class="fa-solid fa-xmark"></i>
+                            </a>
                         </form>
 
                         @forelse ($semuaJadwal as $tgl => $items)
@@ -223,25 +229,31 @@
                                                 <span class="dokter-badge is-{{ $j->status }}">{{ ucfirst($j->status) }}</span>
                                             </td>
                                             <td>
-                                                <div class="dokter-actions">
-                                                    <a href="{{ route('dokter.jadwal.edit', $j) }}"
-                                                       class="btn-icon-action is-edit"
-                                                       title="Edit Jadwal"
-                                                       aria-label="Edit Jadwal">
-                                                        <i class="fa-solid fa-pen-to-square"></i>
-                                                    </a>
-
-                                                    <form action="{{ route('dokter.jadwal.destroy', $j) }}" method="POST"
-                                                          onsubmit="return confirm('Hapus jadwal ini?')">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit"
-                                                                class="btn-icon-action is-delete"
-                                                                title="Hapus Jadwal"
-                                                                aria-label="Hapus Jadwal">
-                                                            <i class="fa-solid fa-trash-can"></i>
-                                                        </button>
-                                                    </form>
+                                                @php
+                                                    $jadwalPayload = [
+                                                        'id' => $j->id,
+                                                        'update_url' => route('dokter.jadwal.update', $j),
+                                                        'delete_url' => route('dokter.jadwal.destroy', $j),
+                                                        'tanggal' => $j->tanggal->format('Y-m-d'),
+                                                        'tanggal_label' => $j->tanggal->locale('id')->translatedFormat('l, d F Y'),
+                                                        'waktu_mulai' => substr($j->waktu_mulai, 0, 5),
+                                                        'waktu_selesai' => substr($j->waktu_selesai, 0, 5),
+                                                        'waktu_label' => substr($j->waktu_mulai, 0, 5) . ' - ' . substr($j->waktu_selesai, 0, 5) . ' WIB',
+                                                        'kuota' => $j->kuota,
+                                                        'kuota_label' => $j->kuota ?? 'Tanpa batas',
+                                                        'terpakai_label' => $j->terpakai . ' pasien',
+                                                        'status' => $j->status,
+                                                        'status_label' => ucfirst($j->status),
+                                                    ];
+                                                @endphp
+                                                <div class="booking-actions">
+                                                    <button type="button"
+                                                            class="booking-action-btn booking-action-pay"
+                                                            onclick="openDetailJadwalDokterModal(this)"
+                                                            data-jadwal='@json($jadwalPayload)'>
+                                                        <i class="fa-solid fa-eye"></i>
+                                                        Detail
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -255,6 +267,130 @@
                 </section>
 
             </main>
+        </div>
+    </div>
+
+    {{-- Modal Popup Detail & Aksi Jadwal Dokter --}}
+    <div id="modalDetailJadwalDokter" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="pemilik-modal-overlay" onclick="closeDetailJadwalDokterModal()"></div>
+        <div class="pemilik-modal-dialog kader-detail-dialog">
+            <div class="pemilik-modal-head">
+                <div>
+                    <h2>Detail <span>Jadwal Praktik</span></h2>
+                    <p>Informasi waktu praktik, kuota pasien, dan tindakan pengelolaan jadwal.</p>
+                </div>
+                <button type="button" class="pemilik-modal-close" onclick="closeDetailJadwalDokterModal()" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-regular fa-calendar"></i> Informasi Jadwal</h3>
+                    <span id="djdStatusBadge" class="dokter-badge">-</span>
+                </div>
+                <div class="kader-detail-grid">
+                    <div class="kader-detail-item">
+                        <small>Tanggal Praktik</small>
+                        <strong id="djdTanggal">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Waktu Praktik</small>
+                        <strong id="djdWaktu">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Kuota Pasien</small>
+                        <strong id="djdKuota">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Terpakai</small>
+                        <strong id="djdTerpakai">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-sliders"></i> Tindakan Jadwal</h3>
+                </div>
+                <div class="kader-status-actions">
+                    <button type="button" class="kader-modal-btn is-primary" id="djdEditBtn">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <span>Edit Jadwal Praktik</span>
+                    </button>
+
+                    <form id="djdDeleteForm"
+                          method="POST"
+                          action=""
+                          data-confirm="Yakin ingin menghapus jadwal praktik ini?">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="kader-modal-btn is-danger-outline">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Hapus Jadwal</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Popup Tambah / Edit Jadwal Dokter --}}
+    <div id="modalJadwalDokter"
+         class="pemilik-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-hidden="true"
+         data-store-url="{{ route('dokter.jadwal.store') }}">
+        <div class="pemilik-modal-overlay" onclick="closeJadwalDokterModal()"></div>
+        <div class="pemilik-modal-dialog">
+            <div class="pemilik-modal-head">
+                <div>
+                    <h2 id="modalJadwalDokterTitle">Tambah <span>Jadwal Praktik</span></h2>
+                    <p id="modalJadwalDokterDesc">Tentukan tanggal, jam praktik, kuota, dan status ketersediaan.</p>
+                </div>
+                <button type="button" class="pemilik-modal-close" onclick="closeJadwalDokterModal()" aria-label="Tutup">&times;</button>
+            </div>
+
+            <form id="formJadwalDokterModal" method="POST" action="{{ route('dokter.jadwal.store') }}" class="pemilik-simple-form">
+                @csrf
+                <input type="hidden" name="_method" id="djFormMethod" value="POST">
+
+                <div class="pemilik-form-group">
+                    <label for="djTanggal">Tanggal Praktik *</label>
+                    <input type="date" id="djTanggal" name="tanggal" min="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" required>
+                </div>
+
+                <div class="pemilik-form-grid-2">
+                    <div class="pemilik-form-group">
+                        <label for="djMulai">Waktu Mulai *</label>
+                        <input type="time" id="djMulai" name="waktu_mulai" value="08:00" required>
+                    </div>
+                    <div class="pemilik-form-group">
+                        <label for="djSelesai">Waktu Selesai *</label>
+                        <input type="time" id="djSelesai" name="waktu_selesai" value="12:00" required>
+                    </div>
+                </div>
+
+                <div class="pemilik-form-grid-2">
+                    <div class="pemilik-form-group">
+                        <label for="djKuota">Kuota Pasien *</label>
+                        <input type="number" id="djKuota" name="kuota" min="1" max="100" value="15" required>
+                    </div>
+                    <div class="pemilik-form-group">
+                        <label for="djStatus">Status *</label>
+                        <select id="djStatus" name="status" required>
+                            <option value="tersedia">Tersedia</option>
+                            <option value="ditutup">Ditutup</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pemilik-form-actions pay-modal-actions">
+                    <button type="submit" class="pemilik-btn pemilik-btn-primary" id="djSubmitBtn">
+                        <i class="fa-solid fa-save"></i>
+                        <span>Simpan Jadwal</span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 

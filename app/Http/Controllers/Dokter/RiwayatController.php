@@ -22,7 +22,7 @@ class RiwayatController extends Controller
 
         $pasien = Hewan::with([
             'pemilik',
-            'pemesanan' => fn ($p) => $milikSaya($p)->with('pemeriksaan'),
+            'pemesanan' => fn ($p) => $milikSaya($p)->with(['pemeriksaan', 'antrean']),
         ])
             ->whereHas('pemesanan', fn ($p) => $milikSaya($p)->whereHas('pemeriksaan'))
             ->when($q !== '', function ($query) use ($q) {

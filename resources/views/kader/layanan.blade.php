@@ -64,7 +64,10 @@
                     <button class="dokter-menu-toggle" id="dokterMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>{{ $currentMode === 'create' ? 'Tambah Layanan' : ($currentMode === 'edit' ? 'Edit Layanan' : 'Layanan & Harga') }}</h2>
+                    <div class="topbar-title-group">
+                        <h2>{{ $currentMode === 'create' ? 'Tambah Layanan' : ($currentMode === 'edit' ? 'Edit Layanan' : 'Pengelolaan Tarif Pelayanan') }}</h2>
+                        <p class="topbar-sub">Atur jenis pelayanan, tarif, durasi, dan dokter yang menangani layanan kesehatan hewan.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('kader.profil') }}" class="dokter-user" title="Buka halaman profil">
@@ -231,18 +234,13 @@
 
         <div class="layanan-panel">
 
-            <div class="kader-head">
-                <h3>Pengelolaan Tarif Pelayanan</h3>
-                <p>Atur jenis pelayanan, tarif, durasi, dan dokter yang menangani layanan kesehatan hewan.</p>
-            </div>
-
             <div class="layanan-toolbar">
                 <h2>Daftar Layanan</h2>
 
-                <a href="{{ route('kader.layanan.create') }}" class="layanan-btn">
+                <button type="button" class="layanan-btn" onclick="openTambahLayananModal()">
                     <i class="fa-solid fa-plus"></i>
                     Tambah Layanan
-                </a>
+                </button>
             </div>
 
             <div class="layanan-table-wrap">
@@ -308,23 +306,30 @@
                                 </td>
 
                                 <td>
-                                    <div class="layanan-actions">
-                                        <a href="{{ route('kader.layanan.edit', $item) }}"
-                                           class="btn-icon-action is-edit"
-                                           title="Edit Layanan"
-                                           aria-label="Edit Layanan">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </a>
-
-                                        <form action="{{ route('kader.layanan.status', $item) }}"
-                                              method="POST">
-                                            @csrf
-                                            @method('PATCH')
-
-                                            <button type="submit" class="layanan-action">
-                                                {{ $item->aktif ? 'Nonaktifkan' : 'Aktifkan' }}
-                                            </button>
-                                        </form>
+                                    @php
+                                        $layananPayload = [
+                                            'id' => $item->id,
+                                            'update_url' => route('kader.layanan.update', $item),
+                                            'status_url' => route('kader.layanan.status', $item),
+                                            'nama' => $item->nama,
+                                            'deskripsi' => $item->deskripsi,
+                                            'biaya' => $item->biaya,
+                                            'biaya_label' => $item->biaya == 0 ? 'Gratis' : 'Rp ' . number_format($item->biaya, 0, ',', '.'),
+                                            'durasi_menit' => $item->durasi_menit,
+                                            'durasi_label' => $item->durasi_menit ? $item->durasi_menit . ' menit' : '-',
+                                            'aktif' => (bool) $item->aktif,
+                                            'dokter_names' => $item->dokter->pluck('name')->values()->all(),
+                                            'dokter_ids' => $item->dokter->pluck('id')->values()->all(),
+                                        ];
+                                    @endphp
+                                    <div class="booking-actions">
+                                        <button type="button"
+                                                class="booking-action-btn booking-action-pay"
+                                                onclick="openDetailLayananKaderModal(this)"
+                                                data-layanan='@json($layananPayload)'>
+                                            <i class="fa-solid fa-eye"></i>
+                                            Detail
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -343,6 +348,137 @@
                 {{ $layanan->links() }}
             </div>
 
+        </div>
+    </div>
+
+    {{-- Modal Popup Detail & Aksi Layanan Kader --}}
+    <div id="modalDetailLayananKader" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="pemilik-modal-overlay" onclick="closeDetailLayananKaderModal()"></div>
+        <div class="pemilik-modal-dialog kader-detail-dialog">
+            <div class="pemilik-modal-head">
+                <div>
+                    <h2>Detail <span>Layanan</span></h2>
+                    <p>Informasi tarif pelayanan, durasi, dokter yang menangani, dan tindakan layanan.</p>
+                </div>
+                <button type="button" class="pemilik-modal-close" onclick="closeDetailLayananKaderModal()" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-stethoscope"></i> Informasi Layanan</h3>
+                    <span id="dlStatusBadge" class="layanan-badge">-</span>
+                </div>
+                <div class="kader-detail-grid">
+                    <div class="kader-detail-item">
+                        <small>Nama Layanan</small>
+                        <strong id="dlNama">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Tarif / Harga</small>
+                        <strong id="dlHarga">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Durasi Pelayanan</small>
+                        <strong id="dlDurasi">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Dokter yang Menangani</small>
+                        <strong id="dlDokter">-</strong>
+                    </div>
+                    <div class="kader-detail-item is-full">
+                        <small>Deskripsi Layanan</small>
+                        <strong id="dlDeskripsi">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kader-detail-section">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-sliders"></i> Tindakan Layanan</h3>
+                </div>
+                <div class="kader-status-actions">
+                    <button type="button" class="kader-modal-btn is-primary" id="dlEditBtn">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <span>Edit Layanan</span>
+                    </button>
+
+                    <form id="dlStatusForm" method="POST" action="">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="kader-modal-btn is-warning" id="dlStatusBtn">
+                            <i class="fa-solid fa-power-off"></i>
+                            <span>Nonaktifkan Layanan</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Popup Tambah / Edit Layanan Kader --}}
+    <div id="modalLayananKader"
+         class="pemilik-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-hidden="true"
+         data-store-url="{{ route('kader.layanan.store') }}">
+        <div class="pemilik-modal-overlay" onclick="closeLayananKaderModal()"></div>
+        <div class="pemilik-modal-dialog kader-detail-dialog">
+            <div class="pemilik-modal-head">
+                <div>
+                    <h2 id="modalLayananKaderTitle">Tambah <span>Layanan</span></h2>
+                    <p id="modalLayananKaderDesc">Masukkan informasi, harga, dan dokter yang menangani layanan baru.</p>
+                </div>
+                <button type="button" class="pemilik-modal-close" onclick="closeLayananKaderModal()" aria-label="Tutup">&times;</button>
+            </div>
+
+            <form id="formLayananKaderModal" method="POST" action="{{ route('kader.layanan.store') }}" class="pemilik-simple-form">
+                @csrf
+                <input type="hidden" name="_method" id="modalLayananMethod" value="POST">
+
+                <div class="pemilik-form-group">
+                    <label for="mlNama">Nama Layanan *</label>
+                    <input type="text" id="mlNama" name="nama" placeholder="Contoh: Pemeriksaan Umum" required>
+                </div>
+
+                <div class="pemilik-form-group">
+                    <label for="mlDeskripsi">Deskripsi</label>
+                    <textarea id="mlDeskripsi" name="deskripsi" rows="3" placeholder="Jelaskan layanan yang diberikan"></textarea>
+                </div>
+
+                <div class="pemilik-form-grid-2">
+                    <div class="pemilik-form-group">
+                        <label for="mlBiaya">Harga Layanan (Rp) *</label>
+                        <input type="number" id="mlBiaya" name="biaya" min="0" value="0" required>
+                    </div>
+
+                    <div class="pemilik-form-group">
+                        <label for="mlDurasi">Durasi (menit)</label>
+                        <input type="number" id="mlDurasi" name="durasi_menit" min="1" placeholder="Contoh: 30">
+                    </div>
+                </div>
+
+                <div class="pemilik-form-group">
+                    <label>Dokter yang Menangani *</label>
+                    <div class="dokter-list" id="mlDokterList">
+                        @forelse ($dokter ?? [] as $itemDok)
+                            <label class="dokter-option">
+                                <input type="checkbox" name="dokter_ids[]" value="{{ $itemDok->id }}">
+                                <span>{{ $itemDok->name }}</span>
+                            </label>
+                        @empty
+                            <p class="form-error-inline">Belum ada akun dokter yang terdaftar.</p>
+                        @endforelse
+                    </div>
+                </div>
+
+                <div class="pemilik-form-actions pay-modal-actions">
+                    <button type="submit" class="pemilik-btn pemilik-btn-primary" id="modalLayananSubmitBtn">
+                        <i class="fa-solid fa-save"></i>
+                        <span>Simpan Layanan</span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 @endif

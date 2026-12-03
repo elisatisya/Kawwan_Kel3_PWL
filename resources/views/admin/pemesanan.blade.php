@@ -24,7 +24,10 @@
                     <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>Pemesanan Antrean</h2>
+                    <div class="topbar-title-group">
+                        <h2>Pemesanan Antrean</h2>
+                        <p class="topbar-sub">Pantau seluruh reservasi antrean pemilik hewan, status layanan, dan kelancaran operasional.</p>
+                    </div>
                 </div>
 
                 <div class="admin-user">
@@ -102,10 +105,17 @@
                                 <option value="tidak_hadir" {{ $statusFilter === 'tidak_hadir' ? 'selected' : '' }}>Tidak Hadir</option>
                             </select>
                         </div>
+<<<<<<< HEAD
                         <button type="submit" class="btn btn-primary btn-sm">Cari</button>
                         @if ($search !== '' || $statusFilter !== 'semua')
                             <a href="{{ route('admin.pemesanan.index') }}" class="btn btn-outline btn-sm">Reset</a>
                         @endif
+=======
+                        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                        <a href="{{ route('admin.pemesanan.index') }}" class="booking-btn booking-btn-reset-icon" title="Reset Filter" aria-label="Reset Filter">
+                            <i class="fa-solid fa-xmark"></i>
+                        </a>
+>>>>>>> 0c38622 (memperbaiki tampilan agar konsisten)
                     </form>
 
                     @if ($pemesananList->isEmpty())
@@ -125,6 +135,7 @@
                                         <th>Nomor Antrean</th>
                                         <th>Pembayaran</th>
                                         <th>Status Booking</th>
+                                        <th>Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -169,18 +180,45 @@
                                                 @endif
                                             </td>
                                             <td>
-                                                <form action="{{ route('admin.pemesanan.status', $p) }}" method="POST" class="d-inline">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <select name="status" class="form-control admin-select-sm" onchange="this.form.submit()">
-                                                        <option value="menunggu" {{ $p->status === 'menunggu' ? 'selected' : '' }}>Menunggu</option>
-                                                        <option value="dikonfirmasi" {{ $p->status === 'dikonfirmasi' ? 'selected' : '' }}>Dikonfirmasi</option>
-                                                        <option value="sedang_dilayani" {{ $p->status === 'sedang_dilayani' ? 'selected' : '' }}>Sedang Dilayani</option>
-                                                        <option value="selesai" {{ $p->status === 'selesai' ? 'selected' : '' }}>Selesai</option>
-                                                        <option value="dibatalkan" {{ $p->status === 'dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
-                                                        <option value="tidak_hadir" {{ $p->status === 'tidak_hadir' ? 'selected' : '' }}>Tidak Hadir</option>
-                                                    </select>
-                                                </form>
+                                                @php
+                                                    $statusBadge = match($p->status) {
+                                                        'dikonfirmasi', 'selesai' => 'is-tersedia',
+                                                        'sedang_dilayani' => 'is-dikonfirmasi',
+                                                        default => 'is-menunggu',
+                                                    };
+                                                @endphp
+                                                <span class="pemilik-badge {{ $statusBadge }}">{{ ucfirst(str_replace('_', ' ', $p->status)) }}</span>
+                                            </td>
+                                            <td>
+                                                @php
+                                                    $adminPemesananPayload = [
+                                                        'id' => $p->id,
+                                                        'tanggal' => $p->jadwalPelayanan?->tanggal?->format('d M Y') ?? '-',
+                                                        'waktu' => $p->jadwalPelayanan
+                                                            ? substr($p->jadwalPelayanan->waktu_mulai, 0, 5) . ' - ' . substr($p->jadwalPelayanan->waktu_selesai, 0, 5) . ' WIB'
+                                                            : '-',
+                                                        'dokter' => $p->jadwalPelayanan?->dokter?->name ?? 'Dokter Puskeswan',
+                                                        'pemilik' => $p->user?->name ?? '-',
+                                                        'telepon' => $p->user?->nomor_telepon ?? '-',
+                                                        'hewan' => ucfirst($p->hewan?->jenis ?? '-') . ($p->hewan?->ras ? ' (' . $p->hewan->ras . ')' : ''),
+                                                        'layanan' => $namaLayanan,
+                                                        'antrean' => $p->antrean->isNotEmpty() ? $p->antrean->pluck('nomor_antrean')->join(', ') : 'Belum terbit',
+                                                        'pembayaran' => $p->pembayaran ? ucfirst(str_replace('_', ' ', $p->pembayaran->status)) : 'Belum dibayar',
+                                                        'status' => $p->status,
+                                                        'status_label' => ucfirst(str_replace('_', ' ', $p->status)),
+                                                        'badge_class' => $statusBadge,
+                                                        'status_url' => route('admin.pemesanan.status', $p),
+                                                    ];
+                                                @endphp
+                                                <div class="booking-actions">
+                                                    <button type="button"
+                                                            class="booking-action-btn booking-action-pay"
+                                                            onclick="openDetailPemesananAdminModal(this)"
+                                                            data-pemesanan='@json($adminPemesananPayload)'>
+                                                        <i class="fa-solid fa-eye"></i>
+                                                        Detail
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -192,6 +230,88 @@
                         </div>
                     @endif
                 </section>
+
+                {{-- MODAL DETAIL & STATUS PEMESANAN ADMIN --}}
+                <div id="modalDetailPemesananAdmin" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
+                    <div class="pemilik-modal-overlay" onclick="closeDetailPemesananAdminModal()"></div>
+                    <div class="pemilik-modal-dialog kader-detail-dialog">
+                        <div class="pemilik-modal-head">
+                            <div>
+                                <h2>Detail <span>Pemesanan Antrean</span></h2>
+                                <p>Informasi lengkap pemesanan, antrean, pembayaran, dan pembaruan status booking.</p>
+                            </div>
+                            <button type="button" class="pemilik-modal-close" onclick="closeDetailPemesananAdminModal()" aria-label="Tutup">&times;</button>
+                        </div>
+
+                        <div class="kader-detail-section">
+                            <div class="kader-detail-section-head">
+                                <h3><i class="fa-solid fa-ticket"></i> Informasi Pemesanan</h3>
+                                <span id="dpaStatusBadge" class="pemilik-badge">-</span>
+                            </div>
+                            <div class="kader-detail-grid">
+                                <div class="kader-detail-item">
+                                    <small>Pemilik Hewan</small>
+                                    <strong id="dpaPemilik">-</strong>
+                                </div>
+                                <div class="kader-detail-item">
+                                    <small>Kontak Pemilik</small>
+                                    <strong id="dpaTelepon">-</strong>
+                                </div>
+                                <div class="kader-detail-item">
+                                    <small>Jenis Hewan</small>
+                                    <strong id="dpaHewan">-</strong>
+                                </div>
+                                <div class="kader-detail-item">
+                                    <small>Nomor Antrean</small>
+                                    <strong id="dpaAntrean">-</strong>
+                                </div>
+                                <div class="kader-detail-item">
+                                    <small>Jadwal Pelayanan</small>
+                                    <strong id="dpaJadwal">-</strong>
+                                </div>
+                                <div class="kader-detail-item">
+                                    <small>Dokter Bertugas</small>
+                                    <strong id="dpaDokter">-</strong>
+                                </div>
+                                <div class="kader-detail-item">
+                                    <small>Status Pembayaran</small>
+                                    <strong id="dpaPembayaran">-</strong>
+                                </div>
+                                <div class="kader-detail-item">
+                                    <small>Layanan</small>
+                                    <strong id="dpaLayanan">-</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kader-detail-section">
+                            <div class="kader-detail-section-head">
+                                <h3><i class="fa-solid fa-sliders"></i> Perbarui Status Booking</h3>
+                            </div>
+                            <form id="dpaStatusForm" method="POST" action="" class="pemilik-simple-form">
+                                @csrf
+                                @method('PATCH')
+                                <div class="pemilik-form-group">
+                                    <label for="dpaStatusSelect">Status Pemesanan</label>
+                                    <select id="dpaStatusSelect" name="status" required>
+                                        <option value="menunggu">Menunggu</option>
+                                        <option value="dikonfirmasi">Dikonfirmasi</option>
+                                        <option value="sedang_dilayani">Sedang Dilayani</option>
+                                        <option value="selesai">Selesai</option>
+                                        <option value="dibatalkan">Dibatalkan</option>
+                                        <option value="tidak_hadir">Tidak Hadir</option>
+                                    </select>
+                                </div>
+                                <div class="pemilik-form-actions pay-modal-actions">
+                                    <button type="submit" class="kader-modal-btn is-primary">
+                                        <i class="fa-solid fa-save"></i>
+                                        <span>Simpan Status</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
             </main>
         </div>
     </div>

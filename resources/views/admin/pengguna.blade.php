@@ -23,13 +23,13 @@
             <div class="kawwan-dialog-header">
                 <span class="kawwan-dialog-tag" id="kawwanConfirmTag">Konfirmasi</span>
                 <h3 class="kawwan-dialog-title" id="kawwanConfirmTitle">Konfirmasi Tindakan</h3>
+                <button type="button" class="pemilik-modal-close kawwan-dialog-close" id="kawwanConfirmCancelBtn" title="Tutup" aria-label="Tutup">&times;</button>
             </div>
             <div class="kawwan-dialog-body">
                 <p class="kawwan-dialog-desc" id="kawwanConfirmMessage">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
                 <div class="kawwan-dialog-box" id="kawwanConfirmDetail" style="display: none;"></div>
             </div>
             <div class="kawwan-dialog-actions">
-                <button type="button" class="btn btn-outline btn-sm" id="kawwanConfirmCancelBtn">Batal</button>
                 <button type="button" class="btn btn-primary btn-sm" id="kawwanConfirmOkBtn">Lanjutkan</button>
             </div>
         </div>
@@ -45,7 +45,10 @@
                     <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>{{ 'Pengelolaan Pengguna' }}</h2>
+                    <div class="topbar-title-group">
+                        <h2>Pengelolaan Pengguna</h2>
+                        <p class="topbar-sub">Kelola data akun, atur hak akses/peran, dan buat akun petugas (Dokter &amp; Kader).</p>
+                    </div>
                 </div>
 
                 <div class="admin-user">
@@ -135,10 +138,17 @@
                 </select>
             </div>
 
+<<<<<<< HEAD
             <button type="submit" class="btn btn-primary btn-sm">Cari</button>
             @if($search !== '' || $roleFilter !== 'semua' || $statusFilter !== 'semua')
                 <a href="{{ route('admin.pengguna.index') }}" class="btn btn-outline btn-sm">Reset</a>
             @endif
+=======
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <a href="{{ route('admin.pengguna.index') }}" class="booking-btn booking-btn-reset-icon" title="Reset Filter" aria-label="Reset Filter">
+                <i class="fa-solid fa-xmark"></i>
+            </a>
+>>>>>>> 0c38622 (memperbaiki tampilan agar konsisten)
         </form>
 
         {{-- Tabel Pengguna --}}
@@ -183,21 +193,9 @@
                                     </div>
                                 </td>
                                 <td>
-                                    {{-- Form Cepat Ubah Role --}}
-                                    @if($user->id === auth()->id())
-                                        <span class="admin-user-role-badge is-admin">{{ $user->role_label }}</span>
-                                    @else
-                                        <form id="formRole_{{ $user->id }}" action="{{ route('admin.pengguna.role', $user) }}" method="POST" class="d-inline">
-                                            @csrf
-                                            @method('PATCH')
-                                            <select name="role" class="form-control admin-select-sm" onchange="confirmChangeRole(this, '{{ $user->id }}', '{{ addslashes($user->name) }}', '{{ $user->role }}')">
-                                                <option value="{{ \App\Models\User::ROLE_PEMILIK }}" {{ $user->hasRole('pemilik') ? 'selected' : '' }}>Pemilik Hewan</option>
-                                                <option value="{{ \App\Models\User::ROLE_DOKTER }}" {{ $user->hasRole('dokter') ? 'selected' : '' }}>Dokter Hewan</option>
-                                                <option value="{{ \App\Models\User::ROLE_KADER }}" {{ $user->isKader() ? 'selected' : '' }}>Kader Puskesmas</option>
-                                                <option value="{{ \App\Models\User::ROLE_ADMIN }}" {{ $user->isAdmin() ? 'selected' : '' }}>Admin</option>
-                                            </select>
-                                        </form>
-                                    @endif
+                                    <span class="admin-user-role-badge is-{{ str_replace(' ', '_', strtolower($user->role)) }}">
+                                        {{ $user->role_label }}
+                                    </span>
                                 </td>
                                 <td>
                                     <span class="admin-status-badge {{ $user->status_badge_class }}">
@@ -215,9 +213,8 @@
                                     <span class="admin-date-text">{{ $user->created_at ? $user->created_at->translatedFormat('d M Y') : '-' }}</span>
                                 </td>
                                 <td>
-                                    <div class="admin-actions-cell">
-                                        {{-- Edit Data Pengguna (CRUD Update) --}}
-                                        <button type="button" class="btn-icon-action is-edit" onclick="openEditUserModal({{ json_encode([
+                                    @php
+                                        $userPayload = [
                                             'id' => $user->id,
                                             'name' => $user->name,
                                             'email' => $user->email,
@@ -226,36 +223,28 @@
                                             'alamat' => $user->alamat,
                                             'role' => $user->role,
                                             'status' => $user->status,
-                                            'is_self' => $user->id === auth()->id()
-                                        ]) }})" title="Edit Data Pengguna" aria-label="Edit Data Pengguna">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </button>
+                                            'is_self' => $user->id === auth()->id(),
+                                        ];
+                                    @endphp
 
-                                        {{-- Toggle Status --}}
-                                        @if($user->id !== auth()->id())
-                                            <form id="formTogglePengguna_{{ $user->id }}" action="{{ route('admin.verifikasi.toggle', $user) }}" method="POST" class="d-inline">
-                                                @csrf
-                                                <button type="button" class="btn-action {{ $user->status === \App\Models\User::STATUS_AKTIF ? 'is-deactivate' : 'is-activate' }}" onclick="confirmTogglePengguna('{{ $user->id }}', '{{ addslashes($user->name) }}', '{{ $user->status }}')">
-                                                    {{ $user->status === \App\Models\User::STATUS_AKTIF ? 'Nonaktifkan' : 'Aktifkan' }}
-                                                </button>
-                                            </form>
-                                        @endif
+                                    @if($user->id !== auth()->id())
+                                        <form id="formTogglePengguna_{{ $user->id }}" action="{{ route('admin.verifikasi.toggle', $user) }}" method="POST" hidden>
+                                            @csrf
+                                        </form>
+                                        <form id="formDeletePengguna_{{ $user->id }}" action="{{ route('admin.pengguna.destroy', $user) }}" method="POST" hidden>
+                                            @csrf
+                                            @method('DELETE')
+                                        </form>
+                                    @endif
 
-                                        {{-- Detail --}}
-                                        <button type="button" class="btn-action is-detail" onclick="openDetailModal('{{ $user->id }}')" title="Detail Pengguna">
+                                    <div class="booking-actions">
+                                        <button type="button"
+                                                class="booking-action-btn booking-action-pay"
+                                                onclick="openAdminPenggunaDetailModal(this)"
+                                                data-user='@json($userPayload)'>
+                                            <i class="fa-solid fa-eye"></i>
                                             Detail
                                         </button>
-
-                                        {{-- Hapus (Kecuali Akun Sendiri) --}}
-                                        @if($user->id !== auth()->id())
-                                            <form id="formDeletePengguna_{{ $user->id }}" action="{{ route('admin.pengguna.destroy', $user) }}" method="POST" class="d-inline">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="button" class="btn-icon-action is-delete" onclick="confirmDeletePengguna('{{ $user->id }}', '{{ addslashes($user->name) }}')" title="Hapus Akun" aria-label="Hapus Akun">
-                                                    <i class="fa-solid fa-trash-can"></i>
-                                                </button>
-                                            </form>
-                                        @endif
                                     </div>
                                 </td>
                             </tr>
@@ -335,7 +324,6 @@
                     </div>
                 </div>
                 <div class="admin-modal-foot">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="closeCreateUserModal()">Batal</button>
                     <button type="submit" class="btn btn-primary btn-sm">Buat Akun Petugas</button>
                 </div>
             </form>
@@ -408,7 +396,6 @@
                     </div>
                 </div>
                 <div class="admin-modal-foot">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="closeEditUserModal()">Batal</button>
                     <button type="submit" class="btn btn-primary btn-sm">Simpan Perubahan</button>
                 </div>
             </form>
@@ -425,9 +412,7 @@
             <div class="admin-modal-body" id="modalDetailContent">
                 <div class="admin-modal-loading">Memuat data pengguna...</div>
             </div>
-            <div class="admin-modal-foot">
-                <button type="button" class="btn btn-outline btn-sm" onclick="closeDetailModal()">Tutup</button>
-            </div>
+            <div id="adminPenggunaModalActions" class="admin-modal-actions-wrap" hidden></div>
         </div>
     </div>
             </main>
@@ -573,6 +558,53 @@
         } catch (e) {
             content.innerHTML = `<div class="admin-alert is-error">Gagal mengambil data pengguna: ${e.message}</div>`;
         }
+    }
+
+    function openAdminPenggunaDetailModal(triggerBtn) {
+        let u = {};
+        try {
+            u = JSON.parse(triggerBtn.getAttribute('data-user') || '{}');
+        } catch {
+            return;
+        }
+
+        openDetailModal(u.id);
+
+        const actionsWrap = document.getElementById('adminPenggunaModalActions');
+        if (!actionsWrap) return;
+
+        const buttons = [
+            `<button type="button" class="kader-modal-btn is-primary" data-act="edit"><i class="fa-solid fa-pen-to-square"></i> Edit Data &amp; Peran</button>`,
+        ];
+
+        if (!u.is_self) {
+            const isAktif = u.status === 'aktif';
+            buttons.push(`<button type="button" class="kader-modal-btn ${isAktif ? 'is-warning' : 'is-success'}" data-act="toggle"><i class="fa-solid fa-power-off"></i> ${isAktif ? 'Nonaktifkan Akun' : 'Aktifkan Akun'}</button>`);
+            buttons.push(`<button type="button" class="kader-modal-btn is-danger-outline" data-act="delete"><i class="fa-solid fa-trash-can"></i> Hapus Akun</button>`);
+        }
+
+        actionsWrap.hidden = false;
+        actionsWrap.innerHTML = `
+            <div class="kader-detail-section" style="margin-bottom: 0;">
+                <div class="kader-detail-section-head">
+                    <h3><i class="fa-solid fa-sliders"></i> Tindakan Pengguna</h3>
+                </div>
+                <div class="kader-status-actions">${buttons.join('')}</div>
+            </div>
+        `;
+
+        actionsWrap.querySelector('[data-act="edit"]')?.addEventListener('click', () => {
+            closeDetailModal();
+            openEditUserModal(u);
+        });
+        actionsWrap.querySelector('[data-act="toggle"]')?.addEventListener('click', () => {
+            closeDetailModal();
+            confirmTogglePengguna(u.id, u.name, u.status);
+        });
+        actionsWrap.querySelector('[data-act="delete"]')?.addEventListener('click', () => {
+            closeDetailModal();
+            confirmDeletePengguna(u.id, u.name);
+        });
     }
 
     function closeDetailModal() {

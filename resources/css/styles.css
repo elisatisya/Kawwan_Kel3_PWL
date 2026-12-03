@@ -2537,10 +2537,17 @@ img {
 }
 
 .kawwan-dialog-header {
-    padding: 18px 20px 10px;
+    position: relative;
+    padding: 18px 54px 10px 20px;
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+
+.kawwan-dialog-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
 }
 
 .kawwan-dialog-title {
@@ -8295,4 +8302,595 @@ a.pemilik-user-profile {
 
 a.pemilik-user-profile:hover {
     background: var(--warm-white);
+}
+
+
+/* ==========================================================================
+   PERBAIKAN UI KADER: RESET ICON, MODAL DETAIL BOOKING, & ARTIKEL FOOTER
+   ========================================================================== */
+.kader-stat-card {
+    min-width: 0;
+    padding: 14px 14px;
+}
+
+.kawwan-article-footer .kawwan-btn-import {
+    width: 100%;
+    justify-content: center;
+}
+
+.booking-btn-reset-icon {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    background: #FFF7F0;
+    color: #C2410C;
+    border: 1.5px solid #FFD9BE;
+    border-radius: 9px;
+    font-size: 15px;
+    flex-shrink: 0;
+}
+
+.booking-btn-reset-icon:hover {
+    background: #DC2626;
+    border-color: #DC2626;
+    color: #FFFFFF;
+}
+
+/* Modal Detail Booking & Pembayaran Kader */
+.kader-detail-dialog {
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.kader-detail-dialog .pemilik-modal-head h2 span {
+    color: var(--orange, #FF6B00);
+}
+
+.kader-detail-section {
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    background: #FCF9F6;
+    border: 1.5px solid #F0E4DA;
+    border-radius: 12px;
+}
+
+.kader-detail-section:last-child {
+    margin-bottom: 0;
+}
+
+.kader-detail-section[hidden],
+#kdPayEmpty[hidden],
+#kdPayContent[hidden],
+#kdProofWrap[hidden],
+#kdPayRejectNote[hidden],
+#kdPayActionsWrap[hidden],
+#kdRejectForm[hidden] {
+    display: none;
+}
+
+.kader-detail-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.kader-detail-section-head h3 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--near-black, #181310);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.kader-detail-section-head h3 i {
+    color: var(--orange, #FF6B00);
+}
+
+.kader-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+}
+
+.kader-detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: #FFFFFF;
+    border: 1px solid #EFE5DD;
+    border-radius: 9px;
+    padding: 9px 11px;
+}
+
+.kader-detail-item.is-full {
+    grid-column: 1 / -1;
+}
+
+.kader-detail-item small {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--warm-grey, #81766E);
+}
+
+.kader-detail-item strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--near-black, #181310);
+    word-break: break-word;
+}
+
+.kader-detail-empty {
+    padding: 12px;
+    border-radius: 9px;
+    background: #FFFFFF;
+    border: 1px dashed #E2D5CA;
+    font-size: 12.5px;
+    color: var(--warm-grey, #81766E);
+    text-align: center;
+}
+
+.kader-proof-wrap {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px;
+    background: #FFFFFF;
+    border: 1px solid #EFE5DD;
+    border-radius: 10px;
+}
+
+.kader-proof-thumb {
+    max-width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.kader-proof-wrap small {
+    font-size: 11.5px;
+    color: var(--warm-grey, #81766E);
+}
+
+.kader-reject-note {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #991B1B;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.kader-pay-actions,
+.kader-status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.kader-status-actions {
+    margin-top: 0;
+}
+
+.kader-modal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.kader-modal-btn.is-primary {
+    background: var(--orange, #FF6B00);
+    color: #FFFFFF;
+}
+
+.kader-modal-btn.is-primary:hover {
+    background: #E05A00;
+}
+
+.kader-modal-btn.is-success {
+    background: #16A34A;
+    color: #FFFFFF;
+}
+
+.kader-modal-btn.is-success:hover {
+    background: #15803D;
+}
+
+.kader-modal-btn.is-warning {
+    background: #FEF3C7;
+    border-color: #FCD34D;
+    color: #92400E;
+}
+
+.kader-modal-btn.is-warning:hover {
+    background: #F59E0B;
+    border-color: #F59E0B;
+    color: #FFFFFF;
+}
+
+.kader-modal-btn.is-danger {
+    background: #DC2626;
+    color: #FFFFFF;
+}
+
+.kader-modal-btn.is-danger:hover {
+    background: #B91C1C;
+}
+
+.kader-modal-btn.is-danger-outline {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #DC2626;
+}
+
+.kader-modal-btn.is-danger-outline:hover {
+    background: #DC2626;
+    border-color: #DC2626;
+    color: #FFFFFF;
+}
+
+.kader-modal-btn.is-neutral {
+    background: #FFFFFF;
+    border-color: #E2D5CA;
+    color: var(--near-black, #181310);
+}
+
+.kader-modal-btn.is-neutral:hover {
+    background: #F3EAE3;
+}
+
+.kader-reject-box {
+    margin-top: 12px;
+    padding: 12px;
+    background: #FFFFFF;
+    border: 1.5px solid #FECACA;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.kader-reject-box label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #991B1B;
+}
+
+.kader-reject-box textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12.5px;
+    resize: vertical;
+}
+
+.kader-reject-box textarea:focus {
+    outline: none;
+    border-color: #DC2626;
+}
+
+.kader-reject-submit {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+@media (max-width: 560px) {
+    .kader-detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ==========================================================================
+   PROPORSI TOMBOL DETAIL, DIALOG KONFIRMASI, & FILTER SATU BARIS KADER
+   ========================================================================== */
+.booking-table .booking-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+}
+
+.booking-table .booking-action-btn {
+    width: auto;
+    min-width: 88px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    justify-content: center;
+}
+
+.kawwan-dialog-backdrop {
+    z-index: 2000;
+}
+
+.kawwan-dialog-actions .btn {
+    width: auto;
+    min-width: 100px;
+    padding: 9px 18px;
+    min-height: 38px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.booking-filter-row-single {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: nowrap;
+}
+
+.booking-search-inline {
+    flex: 1 1 auto;
+    min-width: 240px;
+}
+
+.booking-date-inline {
+    flex: 0 0 210px;
+    min-width: 180px;
+}
+
+@media (max-width: 768px) {
+    .booking-filter-row-single {
+        flex-wrap: wrap;
+    }
+
+    .booking-search-inline,
+    .booking-date-inline {
+        flex: 1 1 100%;
+    }
+}
+
+
+/* ==========================================================================
+   TOPBAR TITLE + SUBTITLE & TABLE ACTION COLUMN RIGHT ALIGNMENT (ALL ROLES)
+   ========================================================================== */
+.topbar-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dokter-topbar h2,
+.pemilik-topbar h2,
+.admin-topbar h2 {
+    margin: 0;
+    font-size: 17.5px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    color: var(--near-black, #181310);
+    line-height: 1.25;
+}
+
+.topbar-sub {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--warm-grey, #81766E);
+    line-height: 1.35;
+}
+
+@media (max-width: 640px) {
+    .topbar-sub {
+        display: none;
+    }
+}
+
+/* Rata kanan kolom Aksi & seimbangkan spasi tabel di semua role */
+.booking-table,
+.layanan-table,
+.dokter-table,
+.riwayat-table,
+.pemilik-table,
+.jadwal-table,
+.antrean-table,
+.kawwan-table,
+.admin-table,
+.verif-table,
+.pengguna-table,
+.jadwal-admin-table,
+.pemesanan-admin-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+    border-collapse: collapse;
+}
+
+.booking-table th,
+.layanan-table th,
+.dokter-table th,
+.riwayat-table th,
+.pemilik-table th,
+.jadwal-table th,
+.antrean-table th,
+.kawwan-table th,
+.admin-table th,
+.verif-table th,
+.pengguna-table th,
+.jadwal-admin-table th,
+.pemesanan-admin-table th {
+    padding: 12px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    vertical-align: middle;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.booking-table td,
+.layanan-table td,
+.dokter-table td,
+.riwayat-table td,
+.pemilik-table td,
+.jadwal-table td,
+.antrean-table td,
+.kawwan-table td,
+.admin-table td,
+.verif-table td,
+.pengguna-table td,
+.jadwal-admin-table td,
+.pemesanan-admin-table td {
+    padding: 13px 14px;
+    font-size: 13px;
+    vertical-align: middle;
+    text-align: left;
+}
+
+.booking-table th:nth-child(n),
+.jadwal-kader .jadwal-table th:nth-child(n+5),
+.jadwal-kader .jadwal-table td:nth-child(n+5) {
+    width: auto;
+    text-align: left;
+    padding-left: 14px;
+    padding-right: 14px;
+}
+
+.dokter-table:has(.booking-actions) th:last-child,
+.dokter-table:has(.booking-actions) td:last-child,
+.booking-table:has(.booking-actions) th:last-child,
+.booking-table:has(.booking-actions) td:last-child,
+.layanan-table:has(.booking-actions) th:last-child,
+.layanan-table:has(.booking-actions) td:last-child,
+.kawwan-table:has(.booking-actions) th:last-child,
+.kawwan-table:has(.booking-actions) td:last-child,
+.riwayat-table:has(.booking-actions) th:last-child,
+.riwayat-table:has(.booking-actions) td:last-child,
+.pemilik-table:has(.booking-actions) th:last-child,
+.pemilik-table:has(.booking-actions) td:last-child,
+.admin-table:has(.booking-actions) th:last-child,
+.admin-table:has(.booking-actions) td:last-child,
+.verif-table:has(.booking-actions) th:last-child,
+.verif-table:has(.booking-actions) td:last-child,
+.pengguna-table:has(.booking-actions) th:last-child,
+.pengguna-table:has(.booking-actions) td:last-child,
+.jadwal-admin-table:has(.booking-actions) th:last-child,
+.jadwal-admin-table:has(.booking-actions) td:last-child,
+.pemesanan-admin-table:has(.booking-actions) th:last-child,
+.pemesanan-admin-table:has(.booking-actions) td:last-child {
+    width: 124px;
+    white-space: nowrap;
+    text-align: center !important;
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+.booking-actions,
+.booking-table .booking-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.booking-btn.booking-btn-reset-icon,
+.kawwan-dialog-actions .booking-btn-reset-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 9px;
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+table .booking-action-btn.booking-action-pay {
+    width: auto;
+    min-width: 92px;
+    height: 34px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.dokter-table-wrap,
+.layanan-table-wrap,
+.booking-table-wrap,
+.pemilik-table-wrap,
+.admin-table-wrap,
+.jadwal-table-wrap,
+.antrean-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.admin-modal-actions-wrap {
+    padding: 0 22px 16px;
+}
+
+/* Pastikan atribut [hidden] pada elemen modal di semua role selalu tersembunyi */
+[hidden],
+#dpWaitingKaderBox[hidden],
+#dpMulaiWrap[hidden],
+#dpSimpanForm[hidden],
+#dpSelesaiWrap[hidden],
+#ppBayarBtn[hidden],
+#ppBatalForm[hidden],
+#ppNoActionsEmpty[hidden],
+#ppRejectNote[hidden],
+#jpPesanLink[hidden],
+#jpFullNotice[hidden],
+#adminVerifModalActions[hidden],
+#adminDashModalActions[hidden],
+#adminPenggunaModalActions[hidden],
+#kdPayEmpty[hidden],
+#kdPayContent[hidden],
+#kdProofWrap[hidden],
+#kdPayRejectNote[hidden],
+#kdPayActionsWrap[hidden],
+#kdRejectForm[hidden],
+#kdStatusActionsSection[hidden] {
+    display: none !important;
+}
+
+.dr-records-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.dr-record-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }

@@ -60,7 +60,10 @@
                     <button class="dokter-menu-toggle" id="dokterMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h2>{{ 'Dashboard Dokter Hewan' }}</h2>
+                    <div class="topbar-title-group">
+                        <h2>Dashboard Dokter Hewan</h2>
+                        <p class="topbar-sub">Ringkasan pelayanan pemeriksaan hewan hari ini.</p>
+                    </div>
                 </div>
 
                 <a href="{{ route('dokter.profil') }}" class="dokter-user" title="Buka halaman profil">
@@ -85,16 +88,7 @@
         <span class="pemilik-welcome-tag"><i class="fa-solid fa-stethoscope"></i> Panel Dokter Hewan</span>
         <h1>Halo, {{ trim((auth()->user()->gelar_depan ? auth()->user()->gelar_depan.' ' : '').auth()->user()->name.(auth()->user()->gelar_belakang ? ', '.auth()->user()->gelar_belakang : '')) }}</h1>
         <p>Ringkasan pelayanan pemeriksaan hewan hari ini. Pantau antrean pasien, catat hasil pemeriksaan, dan lihat riwayat dalam satu panel.</p>
-        <div class="pemilik-welcome-actions" style="margin-top: 18px;">
-            <a href="{{ route('dokter.pemeriksaan.index') }}" class="pemilik-btn pemilik-btn-primary">
-                <i class="fa-solid fa-clipboard-check"></i>
-                <span>Pemeriksaan</span>
-            </a>
-            <a href="{{ route('dokter.riwayat.index') }}" class="pemilik-btn pemilik-btn-outline">
-                <i class="fa-solid fa-file-medical"></i>
-                <span>Riwayat Pemeriksaan</span>
-            </a>
-        </div>
+
     </div>
     <div class="pemilik-hero-visual">
         <img src="{{ asset('images/klinik-hewan.png') }}" alt="Ilustrasi Klinik Hewan KAWWAN">

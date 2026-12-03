@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Kader;
 
 use App\Http\Controllers\Controller;
 use App\Models\Antrean;
+use App\Models\Hewan;
 use App\Models\JadwalPelayanan;
 use App\Models\Pembayaran;
 use App\Models\Pemesanan;
@@ -36,8 +37,7 @@ class PemesananController extends Controller
      */
     private const TRANSISI = [
         'menunggu' => [
-            'dikonfirmasi' => 'Konfirmasi Kehadiran',
-            'tidak_hadir' => 'Tidak Hadir',
+            'dikonfirmasi' => 'Verifikasi Pesanan',
             'dibatalkan' => 'Batalkan',
         ],
 
@@ -60,19 +60,31 @@ class PemesananController extends Controller
      */
     public function index(Request $request)
     {
-        $tanggal = $request->query('tanggal');
+        $jenisHewan = trim((string) $request->query('jenis_hewan', ''));
         $status = $request->query('status');
         $statusPembayaran = $request->query('status_pembayaran');
         $cari = trim((string) $request->query('cari', ''));
 
+        $daftarJenisHewan = Hewan::query()
+            ->whereHas('pemesanan')
+            ->pluck('jenis')
+            ->map(fn ($j) => ucfirst(strtolower(trim((string) $j))))
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
+
         $pemesanan = Pemesanan::with([
             'user',
             'hewan',
-            'jadwalPelayanan',
+            'jadwalPelayanan.dokter',
+            'pemesananLayanan.layanan',
+            'pemesananLayanan.dokter',
+            'antrean.dokter',
         ])
-            ->when($tanggal, function ($q) use ($tanggal) {
-                $q->whereHas('jadwalPelayanan', function ($j) use ($tanggal) {
-                    $j->whereDate('tanggal', $tanggal);
+            ->when($jenisHewan !== '', function ($q) use ($jenisHewan) {
+                $q->whereHas('hewan', function ($h) use ($jenisHewan) {
+                    $h->whereRaw('LOWER(jenis) = ?', [strtolower($jenisHewan)]);
                 });
             })
             ->when($status, function ($q) use ($status) {
@@ -89,14 +101,8 @@ class PemesananController extends Controller
             })
             ->when($cari !== '', function ($q) use ($cari) {
                 $keyword = '%'.strtolower($cari).'%';
-                $q->where(function ($sub) use ($keyword) {
-                    $sub->whereHas('user', function ($u) use ($keyword) {
-                        $u->whereRaw('LOWER(name) LIKE ?', [$keyword]);
-                    })
-                        ->orWhereHas('hewan', function ($h) use ($keyword) {
-                            $h->whereRaw('LOWER(jenis) LIKE ?', [$keyword])
-                                ->orWhereRaw('LOWER(COALESCE(ras, \'\')) LIKE ?', [$keyword]);
-                        });
+                $q->whereHas('user', function ($u) use ($keyword) {
+                    $u->whereRaw('LOWER(name) LIKE ?', [$keyword]);
                 });
             })
             ->latest('id')
@@ -112,7 +118,8 @@ class PemesananController extends Controller
         return view('kader.pemesanan', [
             'pemesanan' => $pemesanan,
             'pembayaran' => $pembayaran,
-            'tanggal' => $tanggal,
+            'jenisHewan' => $jenisHewan,
+            'daftarJenisHewan' => $daftarJenisHewan,
             'status' => $status,
             'statusPembayaran' => $statusPembayaran,
             'cari' => $cari,
@@ -303,7 +310,7 @@ class PemesananController extends Controller
         }
 
         $pesan = match ($statusBaru) {
-            'dikonfirmasi' => 'Kehadiran pemilik berhasil dikonfirmasi. Nomor antrean telah diterbitkan.',
+            'dikonfirmasi' => 'Pesanan berhasil diverifikasi. Nomor antrean telah diterbitkan.',
             'tidak_hadir'  => 'Pemesanan berhasil ditandai tidak hadir.',
             'dibatalkan'   => 'Pemesanan berhasil dibatalkan.',
             default        => 'Status pemesanan berhasil diperbarui.',
