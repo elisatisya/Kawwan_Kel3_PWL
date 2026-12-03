@@ -102,7 +102,7 @@
                                 <option value="tidak_hadir" {{ $statusFilter === 'tidak_hadir' ? 'selected' : '' }}>Tidak Hadir</option>
                             </select>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Cari</button>
                         @if ($search !== '' || $statusFilter !== 'semua')
                             <a href="{{ route('admin.pemesanan.index') }}" class="btn btn-outline btn-sm">Reset</a>
                         @endif
