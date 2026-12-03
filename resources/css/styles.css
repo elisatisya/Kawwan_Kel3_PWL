@@ -26,6 +26,7 @@ html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
 }
 
 body {
@@ -35,6 +36,7 @@ body {
     background: var(--pure-white);
     color: var(--near-black);
     line-height: 1.55;
+    overflow-x: hidden;
 }
 
 body.sidebar-locked {
@@ -1838,6 +1840,7 @@ img {
 
 .admin-shell {
     font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
 }
 
 .dokter-sidebar,
@@ -2039,6 +2042,8 @@ img {
 .admin-main {
     margin-left: 220px;
     background: #FDFBFA;
+    overflow-x: hidden;
+    max-width: calc(100vw - 220px);
 }
 
 .dokter-backdrop,
@@ -3483,7 +3488,7 @@ img {
 
 .admin-charts-grid {
     display: grid;
-    grid-template-columns: 1.3fr 0.9fr;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
     gap: 16px;
     margin-bottom: 18px;
 }
@@ -3491,6 +3496,9 @@ img {
 .admin-chart-box {
     position: relative;
     height: 230px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
 }
 
 .admin-user-cell {
@@ -5130,6 +5138,7 @@ img {
     .admin-main {
         margin-left: 0;
         width: 100%;
+        max-width: 100%;
     }
 
     .dokter-topbar,
