@@ -66,7 +66,7 @@
                     </button>
                     <div class="topbar-title-group">
                         <h2>Kelola Artikel Kesehatan Hewan</h2>
-                        <p class="topbar-sub">Cari dan kurasi artikel dari NewsData.io API, lalu publikasikan ke halaman utama untuk pemilik hewan.</p>
+                        <p class="topbar-sub">Cari dan kurasi artikel dari internet, lalu publikasikan ke halaman utama untuk pemilik hewan.</p>
                     </div>
                 </div>
 

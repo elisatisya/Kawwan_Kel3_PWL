@@ -305,7 +305,7 @@
                         @php
                             $gambarArtikel = $art->gambar
                                 ? (str_starts_with($art->gambar, 'http') ? $art->gambar : asset('storage/' . $art->gambar))
-                                : asset('images/default-artikel.png');
+                                : asset('images/logo-kawwan.png');
                             $sumberArtikel = $art->sumber ?: (parse_url($art->link, PHP_URL_HOST) ?: 'Sumber Terpercaya');
                         @endphp
                         <article class="article-card">

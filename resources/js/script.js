@@ -1145,7 +1145,7 @@ function initKaderArtikelApi() {
         const idPencarian = ++nomorPencarian;
 
         searchBtn.disabled = true;
-        setStatus('Mengambil data artikel dari NewsData.io...', 'loading');
+        setStatus('Mengambil data artikel dari internet...', 'loading');
         resultsEl.innerHTML = '';
 
         try {

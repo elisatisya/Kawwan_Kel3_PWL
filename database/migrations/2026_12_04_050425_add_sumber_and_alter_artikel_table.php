@@ -8,21 +8,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Jika database lama masih memakai kolom 'slug', rename ke 'link' terlebih dahulu
-        if (Schema::hasColumn('artikel', 'slug') && ! Schema::hasColumn('artikel', 'link')) {
-            Schema::table('artikel', function (Blueprint $table) {
-                $table->renameColumn('slug', 'link');
-            });
-        }
-
         Schema::table('artikel', function (Blueprint $table) {
-            $table->string('judul', 500)->change();
-            $table->string('link', 500)->change();
-
-            if (! Schema::hasColumn('artikel', 'sumber')) {
+            if (!Schema::hasColumn('artikel', 'sumber')) {
                 $table->string('sumber', 150)->nullable()->after('link');
             }
-
+            $table->string('judul', 500)->change();
+            $table->string('link', 1000)->change();
             $table->text('isi')->nullable()->change();
             $table->text('gambar')->nullable()->change();
         });
@@ -34,7 +25,6 @@ return new class extends Migration
             if (Schema::hasColumn('artikel', 'sumber')) {
                 $table->dropColumn('sumber');
             }
-
             $table->string('judul', 255)->change();
             $table->string('link', 255)->change();
             $table->text('isi')->nullable(false)->change();
