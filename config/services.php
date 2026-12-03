@@ -33,11 +33,9 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
-    ],
-    
-    'newsdata' => [
-        'key' => env('NEWSDATA_API_KEY'),
-        'url' => 'https://newsdata.io/api/1/latest',
+    ],'serper' => [
+    'key' => env('SERPER_API_KEY'),
+    'url' => 'https://google.serper.dev/search',
     ],
 
 ];
