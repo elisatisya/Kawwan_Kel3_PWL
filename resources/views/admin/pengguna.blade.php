@@ -135,7 +135,7 @@
                 </select>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <button type="submit" class="btn btn-primary btn-sm">Cari</button>
             @if($search !== '' || $roleFilter !== 'semua' || $statusFilter !== 'semua')
                 <a href="{{ route('admin.pengguna.index') }}" class="btn btn-outline btn-sm">Reset</a>
             @endif

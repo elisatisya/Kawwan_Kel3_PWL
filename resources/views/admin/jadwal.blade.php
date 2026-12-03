@@ -112,7 +112,7 @@
                                 <option value="tutup" {{ $statusFilter === 'tutup' ? 'selected' : '' }}>Tutup</option>
                             </select>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Cari</button>
                         @if ($search !== '' || $statusFilter !== 'semua')
                             <a href="{{ route('admin.jadwal.index') }}" class="btn btn-outline btn-sm">Reset</a>
                         @endif
