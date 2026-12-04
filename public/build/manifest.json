@@ -1,0 +1,13 @@
+{
+  "resources/css/styles.css": {
+    "file": "assets/styles-C6v2n6cF.css",
+    "src": "resources/css/styles.css",
+    "isEntry": true
+  },
+  "resources/js/script.js": {
+    "file": "assets/script-BShafF3_.js",
+    "name": "script",
+    "src": "resources/js/script.js",
+    "isEntry": true
+  }
+}
