@@ -2737,10 +2737,12 @@ img {
     justify-content: center;
     min-width: 32px;
     height: 32px;
-    padding: 0 8px;
+    padding: 0 10px;
     border-radius: 8px;
     background: var(--pure-white);
     border: 1px solid #E2E8F0;
+    color: var(--near-black);
+    text-decoration: none;
     font-family: inherit;
     font-size: 12px;
     font-weight: 600;
