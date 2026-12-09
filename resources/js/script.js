@@ -1637,6 +1637,9 @@ function openKaderDetailModal(triggerBtn) {
         } else if (pay.status === 'menunggu_verifikasi') {
             payBadge.textContent = 'Menunggu Verifikasi';
             payBadge.className = 'booking-payment-label booking-unpaid';
+        } else if (pay.status === 'dikembalikan') {
+            payBadge.textContent = 'Dikembalikan';
+            payBadge.className = 'booking-payment-label booking-paid';
         } else {
             payBadge.textContent = 'Ditolak';
             payBadge.className = 'booking-payment-label booking-unpaid';
@@ -1671,6 +1674,28 @@ function openKaderDetailModal(triggerBtn) {
         } else {
             payActionsWrap.hidden = true;
         }
+    }
+
+    const refundInfo = document.getElementById('kdRefundInfo');
+    const refundActionsWrap = document.getElementById('kdRefundActionsWrap');
+    const refundForm = document.getElementById('kdRefundForm');
+
+    refundInfo.hidden = true;
+    refundActionsWrap.hidden = true;
+    refundForm.hidden = true;
+    refundForm.reset();
+
+    if (pay && pay.status === 'dikembalikan' && pay.refund) {
+        refundInfo.hidden = false;
+        document.getElementById('kdRefundJumlah').textContent = pay.refund.jumlah;
+        document.getElementById('kdRefundMetode').textContent = pay.refund.metode;
+        document.getElementById('kdRefundTanggal').textContent = pay.refund.tanggal;
+        document.getElementById('kdRefundCatatan').textContent = pay.refund.catatan;
+        document.getElementById('kdRefundCetak').href = pay.refund_cetak_url || '#';
+    } else if (pay && pay.bisa_refund) {
+        refundActionsWrap.hidden = false;
+        refundForm.action = pay.refund_url || '';
+        document.getElementById('kdRefundJumlahInput').value = pay.jumlah_angka || '';
     }
 
     // 3. Tindakan Status Booking (Verifikasi Pesanan, Batalkan)
@@ -1766,9 +1791,16 @@ function toggleKaderRejectForm(forceState = null) {
     }
 }
 
+function toggleKaderRefundForm() {
+    const refundForm = document.getElementById('kdRefundForm');
+    if (!refundForm) return;
+    refundForm.hidden = !refundForm.hidden;
+}
+
 window.openKaderDetailModal = openKaderDetailModal;
 window.closeKaderDetailModal = closeKaderDetailModal;
 window.toggleKaderRejectForm = toggleKaderRejectForm;
+window.toggleKaderRefundForm = toggleKaderRefundForm;
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && document.getElementById('kaderDetailModal')?.classList.contains('is-open')) {
@@ -2244,7 +2276,9 @@ function openDetailPemesananPemilikModal(triggerBtn) {
         payBadge.textContent = data.pay_status_label || 'Belum Dibayar';
         const payClass = data.pay_status === 'lunas'
             ? 'is-tersedia'
-            : (data.pay_status === 'menunggu_verifikasi' || data.pay_status === 'ditolak' ? 'is-menunggu' : 'is-neutral');
+            : (data.pay_status === 'dikembalikan'
+                ? 'is-dikonfirmasi'
+                : (data.pay_status === 'menunggu_verifikasi' || data.pay_status === 'ditolak' ? 'is-menunggu' : 'is-neutral'));
         payBadge.className = 'pemilik-badge ' + payClass;
     }
 
@@ -2260,6 +2294,12 @@ function openDetailPemesananPemilikModal(triggerBtn) {
             rejectNote.hidden = true;
             rejectNote.textContent = '';
         }
+    }
+
+    const refundNote = document.getElementById('ppRefundNote');
+    if (refundNote) {
+        refundNote.hidden = !data.pay_refund;
+        refundNote.textContent = data.pay_refund || '';
     }
 
     const bayarBtn = document.getElementById('ppBayarBtn');

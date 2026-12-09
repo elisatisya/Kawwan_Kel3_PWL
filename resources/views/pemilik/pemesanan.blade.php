@@ -274,6 +274,11 @@
                                             <span class="pemilik-badge is-tersedia">Lunas</span>
                                         @elseif ($bayar->status === 'menunggu_verifikasi')
                                             <span class="pemilik-badge is-menunggu">Menunggu Verifikasi</span>
+                                        @elseif ($bayar->status === 'dikembalikan')
+                                            <span class="pemilik-badge is-dikonfirmasi">Dikembalikan</span>
+                                            <div class="pemilik-text-muted pemesanan-alasan" title="Alasan: {{ $bayar->refund_catatan }}">
+                                                Rp {{ number_format($bayar->refund_jumlah, 0, ',', '.') }} via {{ \App\Models\Pembayaran::METODE_REFUND[$bayar->refund_metode] ?? '-' }}, {{ $bayar->refund_tanggal?->format('d M Y') }}
+                                            </div>
                                         @else
                                             <span class="pemilik-badge is-menunggu">Ditolak</span>
                                             @if ($bayar->catatan)
@@ -323,7 +328,12 @@
                                             'badge_status' => $badgeStatus,
                                             'pay_status' => $bayar?->status ?? 'belum_dibayar',
                                             'pay_status_label' => $bayar
-                                                ? ($bayar->status === 'lunas' ? 'Lunas' : ($bayar->status === 'menunggu_verifikasi' ? 'Menunggu Verifikasi' : 'Ditolak'))
+                                                ? match ($bayar->status) {
+                                                    'lunas' => 'Lunas',
+                                                    'menunggu_verifikasi' => 'Menunggu Verifikasi',
+                                                    'dikembalikan' => 'Dikembalikan',
+                                                    default => 'Ditolak',
+                                                }
                                                 : 'Belum Dibayar',
                                             'pay_metode' => $bayar ? match($bayar->metode) {
                                                 'qris' => 'QRIS', 'gopay' => 'GoPay', 'ovo' => 'OVO', 'dana' => 'DANA',
@@ -332,6 +342,9 @@
                                                 default => strtoupper($bayar->metode),
                                             } : '-',
                                             'pay_catatan' => $bayar?->catatan,
+                                            'pay_refund' => $bayar?->status === 'dikembalikan'
+                                                ? 'Dana Rp ' . number_format($bayar->refund_jumlah, 0, ',', '.') . ' dikembalikan via ' . (\App\Models\Pembayaran::METODE_REFUND[$bayar->refund_metode] ?? '-') . ' pada ' . ($bayar->refund_tanggal?->format('d M Y') ?? '-') . '.' . ($bayar->refund_catatan ? ' Alasan: ' . $bayar->refund_catatan : '')
+                                                : null,
                                             'bisa_bayar' => $bisaBayar,
                                             'bayar_label' => ($bayar && $bayar->status === 'ditolak') ? 'Bayar Ulang' : 'Bayar Sekarang',
                                             'bayar_url' => route('pemilik.pemesanan.bayar', $p),
@@ -419,6 +432,7 @@
                     </div>
                 </div>
                 <div id="ppRejectNote" class="kader-reject-note" hidden></div>
+                <div id="ppRefundNote" class="pemilik-text-muted" hidden></div>
             </div>
 
             <div id="ppActionsSection" class="kader-detail-section">
