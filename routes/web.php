@@ -218,6 +218,12 @@ Route::middleware(['auth', 'role:kader'])
         Route::patch('/pemesanan/{pemesanan}/pembayaran/tolak', [PembayaranController::class, 'tolak'])
             ->name('pembayaran.tolak');
 
+        Route::patch('/pemesanan/{pemesanan}/pembayaran/refund', [PembayaranController::class, 'refund'])
+            ->name('pembayaran.refund');
+
+        Route::get('/pemesanan/{pemesanan}/pembayaran/refund/cetak', [PembayaranController::class, 'cetakRefund'])
+            ->name('pembayaran.refund.cetak');
+
         // Pengelolaan Layanan dan Harga
         Route::resource('layanan', LayananController::class)
             ->only(['index', 'create', 'store', 'edit', 'update']);
@@ -250,8 +256,6 @@ Route::middleware(['auth', 'role:kader'])
 
     });
 
-// Pastikan halaman 404 tetap melewati middleware web (session & auth)
-// agar error handling mengenali role pengguna yang sedang login.
 Route::fallback(function () {
     abort(404);
 });

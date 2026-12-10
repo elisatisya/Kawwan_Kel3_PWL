@@ -216,6 +216,8 @@
                                     <span class="admin-status-badge is-menunggu">Menunggu Verifikasi</span>
                                 @elseif ($bayar && $bayar->status === 'ditolak')
                                     <span class="admin-status-badge is-menunggu">Ditolak</span>
+                                @elseif ($bayar && $bayar->status === 'dikembalikan')
+                                    <span class="admin-status-badge is-aktif">Dikembalikan</span>
                                 @else
                                     <span class="admin-status-badge is-menunggu">Belum Dibayar</span>
                                 @endif
@@ -280,6 +282,8 @@
                                 <span class="admin-status-badge is-menunggu">Menunggu Verifikasi</span>
                             @elseif ($bayar && $bayar->status === 'ditolak')
                                 <span class="admin-status-badge is-menunggu">Ditolak</span>
+                            @elseif ($bayar && $bayar->status === 'dikembalikan')
+                                <span class="admin-status-badge is-aktif">Dikembalikan</span>
                             @else
                                 <span class="admin-status-badge is-menunggu">Belum Dibayar</span>
                             @endif

@@ -2737,10 +2737,12 @@ img {
     justify-content: center;
     min-width: 32px;
     height: 32px;
-    padding: 0 8px;
+    padding: 0 10px;
     border-radius: 8px;
     background: var(--pure-white);
     border: 1px solid #E2E8F0;
+    color: var(--near-black);
+    text-decoration: none;
     font-family: inherit;
     font-size: 12px;
     font-weight: 600;
@@ -8893,4 +8895,35 @@ table .booking-action-btn.booking-action-pay {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+}
+
+
+/* ===== Kader: form refund ===== */
+.kader-reject-box input,
+.kader-reject-box select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12.5px;
+    background: #FFFFFF;
+}
+
+.kader-reject-box input:focus,
+.kader-reject-box select:focus {
+    outline: none;
+    border-color: var(--orange);
+}
+
+.kader-refund-box {
+    border-color: #FED7AA;
+}
+
+.kader-refund-box label {
+    color: #C2410C;
+}
+
+.kader-refund-box textarea:focus {
+    border-color: var(--orange);
 }

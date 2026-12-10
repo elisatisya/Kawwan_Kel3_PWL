@@ -13,7 +13,7 @@ return new class extends Migration
                 $table->string('sumber', 150)->nullable()->after('link');
             }
             $table->string('judul', 500)->change();
-            $table->string('link', 1000)->change();
+            $table->string('link', 750)->change();
             $table->text('isi')->nullable()->change();
             $table->text('gambar')->nullable()->change();
         });

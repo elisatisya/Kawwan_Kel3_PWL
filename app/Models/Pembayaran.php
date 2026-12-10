@@ -12,6 +12,14 @@ class Pembayaran extends Model
 
     protected $table = 'pembayaran';
 
+    public const METODE_REFUND = [
+        'dana' => 'DANA',
+        'gopay' => 'GoPay',
+        'ovo' => 'OVO',
+        'shopeepay' => 'ShopeePay',
+        'transfer_bank' => 'Transfer Bank',
+    ];
+
     protected $fillable = [
         'pemesanan_id',
         'dicatat_oleh',
@@ -21,6 +29,10 @@ class Pembayaran extends Model
         'bukti_pembayaran',
         'catatan',
         'dibayar_at',
+        'refund_jumlah',
+        'refund_metode',
+        'refund_tanggal',
+        'refund_catatan',
     ];
 
     protected function casts(): array
@@ -28,6 +40,8 @@ class Pembayaran extends Model
         return [
             'jumlah' => 'integer',
             'dibayar_at' => 'datetime',
+            'refund_jumlah' => 'integer',
+            'refund_tanggal' => 'date',
         ];
     }
 

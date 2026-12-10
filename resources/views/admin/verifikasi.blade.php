@@ -158,17 +158,10 @@
                 </select>
             </div>
 
-<<<<<<< HEAD
-            <button type="submit" class="btn btn-primary btn-sm">Cari</button>
-            @if($search !== '' || $roleFilter !== 'semua' || $statusFilter !== 'semua')
-                <a href="{{ route('admin.verifikasi.index') }}" class="btn btn-outline btn-sm">Reset</a>
-            @endif
-=======
             <button type="submit" class="btn btn-primary btn-sm">Filter</button>
             <a href="{{ route('admin.verifikasi.index') }}" class="booking-btn booking-btn-reset-icon" title="Reset Filter" aria-label="Reset Filter">
                 <i class="fa-solid fa-xmark"></i>
             </a>
->>>>>>> 0c38622 (memperbaiki tampilan agar konsisten)
         </form>
 
         {{-- Tabel Data Verifikasi --}}
