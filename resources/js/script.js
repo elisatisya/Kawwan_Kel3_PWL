@@ -1541,29 +1541,35 @@ window.closeBayarModal = closeBayarModal;
 window.updateModalPayInfo = updateModalPayInfo;
 window.copyRekeningNo = copyRekeningNo;
 
+function bindProofPreview(inputEl, fileNameId, previewId) {
+    const file = inputEl.files?.[0];
+    const fileName = document.getElementById(fileNameId);
+    const preview = document.getElementById(previewId);
+
+    if (file) {
+        if (fileName) fileName.textContent = file.name;
+        if (preview && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                preview.src = ev.target.result;
+                preview.hidden = false;
+            };
+            reader.readAsDataURL(file);
+        }
+    } else {
+        if (fileName) fileName.textContent = 'Klik untuk memilih gambar bukti (JPG, PNG, WEBP)';
+        if (preview) {
+            preview.hidden = true;
+            preview.removeAttribute('src');
+        }
+    }
+}
+
 document.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'payModalBukti') {
-        const file = e.target.files?.[0];
-        const fileName = document.getElementById('payModalFileName');
-        const preview = document.getElementById('payModalPreview');
-
-        if (file) {
-            if (fileName) fileName.textContent = file.name;
-            if (preview && file.type.startsWith('image/')) {
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    preview.src = ev.target.result;
-                    preview.hidden = false;
-                };
-                reader.readAsDataURL(file);
-            }
-        } else {
-            if (fileName) fileName.textContent = 'Klik untuk memilih gambar bukti (JPG, PNG, WEBP)';
-            if (preview) {
-                preview.hidden = true;
-                preview.removeAttribute('src');
-            }
-        }
+        bindProofPreview(e.target, 'payModalFileName', 'payModalPreview');
+    } else if (e.target && e.target.id === 'kdRefundBuktiInput') {
+        bindProofPreview(e.target, 'kdRefundFileName', 'kdRefundBuktiPreview');
     }
 });
 
@@ -1623,8 +1629,15 @@ function openKaderDetailModal(triggerBtn) {
     if (rejectTextarea) rejectTextarea.value = '';
 
     if (!pay) {
-        payBadge.textContent = 'Belum Dibayar';
-        payBadge.className = 'booking-payment-label booking-unpaid';
+        if (data.is_gratis) {
+            payBadge.textContent = 'Gratis';
+            payBadge.className = 'booking-payment-label booking-paid';
+            payEmpty.textContent = 'Layanan gratis (Rp 0) — tidak memerlukan transfer. Kader dapat langsung memverifikasi pesanan untuk menerbitkan nomor antrean.';
+        } else {
+            payBadge.textContent = 'Belum Dibayar';
+            payBadge.className = 'booking-payment-label booking-unpaid';
+            payEmpty.textContent = 'Pemilik hewan belum mengirimkan pembayaran untuk booking ini.';
+        }
         payEmpty.hidden = false;
         payContent.hidden = true;
     } else {
@@ -1677,25 +1690,76 @@ function openKaderDetailModal(triggerBtn) {
     }
 
     const refundInfo = document.getElementById('kdRefundInfo');
+    const refundReqInfo = document.getElementById('kdRefundReqInfo');
+    const refundProofWrap = document.getElementById('kdRefundProofWrap');
+    const refundProofLink = document.getElementById('kdRefundProofLink');
+    const refundProofImg = document.getElementById('kdRefundProofImg');
     const refundActionsWrap = document.getElementById('kdRefundActionsWrap');
     const refundForm = document.getElementById('kdRefundForm');
 
     refundInfo.hidden = true;
+    if (refundReqInfo) refundReqInfo.hidden = true;
+    if (refundProofWrap) refundProofWrap.hidden = true;
     refundActionsWrap.hidden = true;
     refundForm.hidden = true;
     refundForm.reset();
+
+    const kdRefundFileName = document.getElementById('kdRefundFileName');
+    const kdRefundPreview = document.getElementById('kdRefundBuktiPreview');
+    if (kdRefundFileName) kdRefundFileName.textContent = 'Klik untuk memilih gambar bukti (JPG, PNG, WEBP)';
+    if (kdRefundPreview) {
+        kdRefundPreview.hidden = true;
+        kdRefundPreview.removeAttribute('src');
+    }
 
     if (pay && pay.status === 'dikembalikan' && pay.refund) {
         refundInfo.hidden = false;
         document.getElementById('kdRefundJumlah').textContent = pay.refund.jumlah;
         document.getElementById('kdRefundMetode').textContent = pay.refund.metode;
+        document.getElementById('kdRefundNomor').textContent = pay.refund.nomor_rekening || '-';
+        document.getElementById('kdRefundAtasNama').textContent = pay.refund.atas_nama || '-';
         document.getElementById('kdRefundTanggal').textContent = pay.refund.tanggal;
         document.getElementById('kdRefundCatatan').textContent = pay.refund.catatan;
         document.getElementById('kdRefundCetak').href = pay.refund_cetak_url || '#';
+
+        if (refundProofWrap && pay.refund.bukti_url) {
+            refundProofWrap.hidden = false;
+            refundProofLink.href = pay.refund.bukti_url;
+            refundProofImg.src = pay.refund.bukti_url;
+        } else if (refundProofWrap) {
+            refundProofWrap.hidden = true;
+            refundProofLink.href = '#';
+            refundProofImg.removeAttribute('src');
+        }
     } else if (pay && pay.bisa_refund) {
+        if (refundReqInfo && pay.tujuan_refund) {
+            refundReqInfo.hidden = false;
+            document.getElementById('kdRefundReqMetode').textContent = pay.tujuan_refund.metode_label || '-';
+            document.getElementById('kdRefundReqNomor').textContent = pay.tujuan_refund.nomor_rekening || '-';
+            document.getElementById('kdRefundReqAtasNama').textContent = pay.tujuan_refund.atas_nama || '-';
+            document.getElementById('kdRefundReqCatatan').textContent = pay.tujuan_refund.catatan || '-';
+        }
+
         refundActionsWrap.hidden = false;
         refundForm.action = pay.refund_url || '';
-        document.getElementById('kdRefundJumlahInput').value = pay.jumlah_angka || '';
+        document.getElementById('kdRefundJumlahInput').value = (pay.jumlah_angka !== undefined && pay.jumlah_angka !== null)
+            ? pay.jumlah_angka
+            : '';
+
+        const metodeInput = document.getElementById('kdRefundMetodeInput');
+        const nomorInput = document.getElementById('kdRefundNomorInput');
+        const namaInput = document.getElementById('kdRefundAtasNamaInput');
+        if (metodeInput && pay.tujuan_refund?.metode_kode) {
+            metodeInput.value = pay.tujuan_refund.metode_kode;
+        }
+        if (nomorInput) {
+            nomorInput.value = pay.tujuan_refund?.nomor_rekening || '';
+        }
+        if (namaInput) {
+            namaInput.value = (pay.tujuan_refund?.atas_nama && pay.tujuan_refund.atas_nama !== '-')
+                ? pay.tujuan_refund.atas_nama
+                : (pay.default_atas_nama || '');
+        }
     }
 
     // 3. Tindakan Status Booking (Verifikasi Pesanan, Batalkan)
@@ -1805,6 +1869,24 @@ window.toggleKaderRefundForm = toggleKaderRefundForm;
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && document.getElementById('kaderDetailModal')?.classList.contains('is-open')) {
         closeKaderDetailModal();
+    }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    const bookingPage = document.querySelector('.booking-page[data-auto-open-detail]');
+    const targetId = bookingPage?.dataset.autoOpenDetail;
+    if (!targetId) return;
+
+    const triggerBtn = document.querySelector(`.booking-action-pay[data-pemesanan-id="${targetId}"]`);
+    if (!triggerBtn) return;
+
+    openKaderDetailModal(triggerBtn);
+
+    if (bookingPage.dataset.autoOpenRefund === '1') {
+        const refundForm = document.getElementById('kdRefundForm');
+        if (refundForm && refundForm.hidden) {
+            toggleKaderRefundForm();
+        }
     }
 });
 
@@ -2216,6 +2298,12 @@ function openDetailLayananKaderModal(triggerBtn) {
             : '<i class="fa-solid fa-check"></i> <span>Aktifkan Layanan</span>';
     }
 
+    const deleteForm = document.getElementById('dlDeleteForm');
+    if (deleteForm) {
+        deleteForm.action = data.delete_url || '';
+        deleteForm.setAttribute('data-confirm', `Yakin ingin menghapus layanan ${data.nama || ''}?`);
+    }
+
     openKawwanModal('modalDetailLayananKader');
 }
 
@@ -2274,7 +2362,7 @@ function openDetailPemesananPemilikModal(triggerBtn) {
     const payBadge = document.getElementById('ppPayBadge');
     if (payBadge) {
         payBadge.textContent = data.pay_status_label || 'Belum Dibayar';
-        const payClass = data.pay_status === 'lunas'
+        const payClass = (data.pay_status === 'lunas' || data.pay_status === 'gratis')
             ? 'is-tersedia'
             : (data.pay_status === 'dikembalikan'
                 ? 'is-dikonfirmasi'
@@ -2296,16 +2384,77 @@ function openDetailPemesananPemilikModal(triggerBtn) {
         }
     }
 
+    const refundReqInfo = document.getElementById('ppRefundReqInfo');
+    if (refundReqInfo) {
+        if (data.pay_status !== 'dikembalikan' && data.refund_tujuan) {
+            refundReqInfo.hidden = false;
+            refundReqInfo.textContent = `Tujuan refund tersimpan: ${data.refund_tujuan.metode_label} · ${data.refund_tujuan.nomor_rekening} (a.n. ${data.refund_tujuan.atas_nama}). Menunggu proses transfer oleh Kader.`;
+        } else {
+            refundReqInfo.hidden = true;
+            refundReqInfo.textContent = '';
+        }
+    }
+
     const refundNote = document.getElementById('ppRefundNote');
     if (refundNote) {
         refundNote.hidden = !data.pay_refund;
         refundNote.textContent = data.pay_refund || '';
     }
 
+    const refundProofWrap = document.getElementById('ppRefundProofWrap');
+    const refundProofLink = document.getElementById('ppRefundProofLink');
+    const refundProofImg = document.getElementById('ppRefundProofImg');
+    const refundCetakBtn = document.getElementById('ppRefundCetakBtn');
+    if (refundProofWrap) {
+        if (data.refund_bukti_url || data.refund_cetak_url) {
+            refundProofWrap.hidden = false;
+            if (data.refund_bukti_url) {
+                refundProofLink.hidden = false;
+                refundProofLink.href = data.refund_bukti_url;
+                refundProofImg.src = data.refund_bukti_url;
+            } else {
+                refundProofLink.hidden = true;
+                refundProofLink.href = '#';
+                refundProofImg.removeAttribute('src');
+            }
+            if (refundCetakBtn) {
+                refundCetakBtn.hidden = !data.refund_cetak_url;
+                refundCetakBtn.href = data.refund_cetak_url || '#';
+            }
+        } else {
+            refundProofWrap.hidden = true;
+            refundProofLink.href = '#';
+            refundProofImg.removeAttribute('src');
+            if (refundCetakBtn) refundCetakBtn.hidden = true;
+        }
+    }
+
     const bayarBtn = document.getElementById('ppBayarBtn');
     const bayarText = document.getElementById('ppBayarBtnText');
+    const refundRekBtn = document.getElementById('ppRefundRekBtn');
+    const refundRekBtnText = document.getElementById('ppRefundRekBtnText');
+    const batalRefundBtn = document.getElementById('ppBatalRefundBtn');
     const batalForm = document.getElementById('ppBatalForm');
+    const refundReqForm = document.getElementById('ppRefundReqForm');
     const noActions = document.getElementById('ppNoActionsEmpty');
+
+    if (refundReqForm) {
+        refundReqForm.hidden = true;
+        refundReqForm.reset();
+        refundReqForm.dataset.batalUrl = data.batal_url || '';
+        refundReqForm.dataset.rekUrl = data.refund_rek_url || '';
+        refundReqForm.dataset.defaultNama = data.default_nama || '';
+        refundReqForm.dataset.defaultTelepon = data.default_telepon || '';
+
+        const ppMetode = document.getElementById('ppRefundMetode');
+        const ppNomor = document.getElementById('ppRefundNomor');
+        const ppNama = document.getElementById('ppRefundAtasNama');
+        const ppCatatan = document.getElementById('ppRefundCatatan');
+        if (ppMetode) ppMetode.value = data.refund_tujuan?.metode_kode || '';
+        if (ppNomor) ppNomor.value = data.refund_tujuan?.nomor_rekening || '';
+        if (ppNama) ppNama.value = data.refund_tujuan?.atas_nama || data.default_nama || '';
+        if (ppCatatan) ppCatatan.value = data.refund_tujuan?.catatan || '';
+    }
 
     if (bayarBtn) {
         if (data.bisa_bayar) {
@@ -2326,8 +2475,23 @@ function openDetailPemesananPemilikModal(triggerBtn) {
         }
     }
 
+    const showBatalDenganRefund = Boolean(data.bisa_batal && data.sudah_bayar);
+    const showBatalLangsung = Boolean(data.bisa_batal && !data.sudah_bayar);
+    const showIsiRekening = Boolean(data.bisa_isi_refund && !showBatalDenganRefund);
+
+    if (batalRefundBtn) {
+        batalRefundBtn.hidden = !showBatalDenganRefund;
+    }
+
+    if (refundRekBtn) {
+        refundRekBtn.hidden = !showIsiRekening;
+        if (refundRekBtnText) {
+            refundRekBtnText.textContent = data.refund_tujuan ? 'Ubah Rekening Refund' : 'Isi Rekening Refund';
+        }
+    }
+
     if (batalForm) {
-        if (data.bisa_batal) {
+        if (showBatalLangsung) {
             batalForm.hidden = false;
             batalForm.action = data.batal_url || '';
         } else {
@@ -2336,14 +2500,77 @@ function openDetailPemesananPemilikModal(triggerBtn) {
     }
 
     if (noActions) {
-        noActions.hidden = Boolean(data.bisa_bayar || data.bisa_batal);
+        noActions.hidden = Boolean(data.bisa_bayar || data.bisa_batal || data.bisa_isi_refund);
     }
 
     openKawwanModal('modalDetailPemesananPemilik');
 }
 
+function togglePemilikRefundForm(mode = 'rekening', forceOpen = null) {
+    const form = document.getElementById('ppRefundReqForm');
+    if (!form) return;
+
+    const shouldOpen = forceOpen !== null ? forceOpen : (form.hidden || form.dataset.mode !== mode);
+    form.hidden = !shouldOpen;
+    if (!shouldOpen) return;
+
+    form.dataset.mode = mode;
+    const heading = document.getElementById('ppRefundFormHeading');
+    const submitBtn = document.getElementById('ppRefundSubmitBtn');
+
+    if (mode === 'batal') {
+        form.action = form.dataset.batalUrl || '';
+        form.setAttribute('data-confirm', 'Yakin ingin membatalkan pemesanan ini dan mengajukan pengembalian dana?');
+        if (heading) heading.textContent = 'Batalkan Booking & Tujuan Pengembalian Dana';
+        if (submitBtn) submitBtn.textContent = 'Batalkan & Ajukan Refund';
+    } else {
+        form.action = form.dataset.rekUrl || '';
+        form.removeAttribute('data-confirm');
+        if (heading) heading.textContent = 'Rekening / E-Wallet Tujuan Pengembalian Dana';
+        if (submitBtn) submitBtn.textContent = 'Simpan Tujuan Refund';
+    }
+}
+
+function prefillPemilikRefundNumber(metode) {
+    const form = document.getElementById('ppRefundReqForm');
+    const nomorInput = document.getElementById('ppRefundNomor');
+    if (!form || !nomorInput) return;
+
+    const ewallets = ['dana', 'gopay', 'ovo', 'shopeepay'];
+    const telp = form.dataset.defaultTelepon || '';
+    if (ewallets.includes(metode) && !nomorInput.value && telp) {
+        nomorInput.value = telp;
+    }
+}
+
 function closeDetailPemesananPemilikModal() {
     closeKawwanModal('modalDetailPemesananPemilik');
+}
+
+function openDetailRiwayatPemilikModal(triggerBtn) {
+    const data = parseTriggerJson(triggerBtn, 'data-riwayat');
+    if (!data) return;
+
+    document.getElementById('rpHewan').textContent = data.hewan || '-';
+    document.getElementById('rpAntrean').textContent = data.antrean || '-';
+    document.getElementById('rpTanggal').textContent = data.tanggal || '-';
+    document.getElementById('rpDokter').textContent = data.dokter || '-';
+    document.getElementById('rpLayanan').textContent = data.layanan || '-';
+    document.getElementById('rpKeluhan').textContent = data.keluhan || '-';
+    document.getElementById('rpHasil').textContent = data.hasil || '-';
+    document.getElementById('rpTindakan').textContent = data.tindakan || '-';
+    document.getElementById('rpCatatan').textContent = data.catatan || '-';
+
+    const cetakBtn = document.getElementById('rpCetakBtn');
+    if (cetakBtn) {
+        cetakBtn.href = data.cetak_url || '#';
+    }
+
+    openKawwanModal('modalDetailRiwayatPemilik');
+}
+
+function closeDetailRiwayatPemilikModal() {
+    closeKawwanModal('modalDetailRiwayatPemilik');
 }
 
 function openDetailJadwalPemilikModal(triggerBtn) {
@@ -2493,6 +2720,10 @@ window.openDetailHewanPemilikModal = openDetailHewanPemilikModal;
 window.closeDetailHewanPemilikModal = closeDetailHewanPemilikModal;
 window.openDetailPemesananPemilikModal = openDetailPemesananPemilikModal;
 window.closeDetailPemesananPemilikModal = closeDetailPemesananPemilikModal;
+window.openDetailRiwayatPemilikModal = openDetailRiwayatPemilikModal;
+window.closeDetailRiwayatPemilikModal = closeDetailRiwayatPemilikModal;
+window.togglePemilikRefundForm = togglePemilikRefundForm;
+window.prefillPemilikRefundNumber = prefillPemilikRefundNumber;
 window.openDetailJadwalPemilikModal = openDetailJadwalPemilikModal;
 window.closeDetailJadwalPemilikModal = closeDetailJadwalPemilikModal;
 window.openDetailJadwalDokterModal = openDetailJadwalDokterModal;

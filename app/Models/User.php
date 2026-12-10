@@ -164,6 +164,21 @@ class User extends Authenticatable
         return $this->status === self::STATUS_AKTIF;
     }
 
+    /**
+     * Pesan penolakan akses jika status akun belum aktif.
+     */
+    public function pesanStatusTidakAktif(): ?string
+    {
+        return match ($this->status) {
+            self::STATUS_MENUNGGU => 'Akun Anda masih menunggu verifikasi oleh Administrator.',
+            self::STATUS_DITOLAK => 'Pendaftaran akun Anda ditolak'
+                .($this->catatan_verifikasi ? ': '.$this->catatan_verifikasi : '.'),
+            self::STATUS_NONAKTIF => 'Akun Anda telah dinonaktifkan oleh Administrator.',
+            self::STATUS_AKTIF => null,
+            default => 'Akun Anda belum aktif.',
+        };
+    }
+
     public function isMenungguVerifikasi(): bool
     {
         return $this->status === self::STATUS_MENUNGGU;

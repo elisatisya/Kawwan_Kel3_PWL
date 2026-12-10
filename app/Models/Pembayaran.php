@@ -17,7 +17,11 @@ class Pembayaran extends Model
         'gopay' => 'GoPay',
         'ovo' => 'OVO',
         'shopeepay' => 'ShopeePay',
-        'transfer_bank' => 'Transfer Bank',
+        'transfer_bca' => 'Transfer BCA',
+        'transfer_bri' => 'Transfer BRI',
+        'transfer_mandiri' => 'Transfer Mandiri',
+        'transfer_bni' => 'Transfer BNI',
+        'transfer_bank' => 'Transfer Bank Lainnya',
     ];
 
     protected $fillable = [
@@ -31,8 +35,12 @@ class Pembayaran extends Model
         'dibayar_at',
         'refund_jumlah',
         'refund_metode',
+        'refund_tujuan_metode',
+        'refund_nomor_rekening',
+        'refund_atas_nama',
         'refund_tanggal',
         'refund_catatan',
+        'refund_bukti',
     ];
 
     protected function casts(): array

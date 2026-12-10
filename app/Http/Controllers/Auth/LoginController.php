@@ -62,9 +62,9 @@ class LoginController extends Controller
         $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
         if ($user && Hash::check($password, $user->password)) {
-            if ($user->status === User::STATUS_NONAKTIF) {
+            if (! $user->isAktif()) {
                 return back()->withErrors([
-                    'email' => 'Akun Anda telah dinonaktifkan oleh Administrator.',
+                    'email' => $user->pesanStatusTidakAktif() ?? 'Akun Anda belum aktif.',
                 ])->onlyInput('email');
             }
 

@@ -309,14 +309,26 @@ class PemesananController extends Controller
             $this->buatAntreanOtomatis($pemesanan);
         }
 
+        $sudahBayar = $pemesanan->pembayaran && $pemesanan->pembayaran->status !== 'dikembalikan';
+
         $pesan = match ($statusBaru) {
             'dikonfirmasi' => 'Pesanan berhasil diverifikasi. Nomor antrean telah diterbitkan.',
-            'tidak_hadir'  => 'Pemesanan berhasil ditandai tidak hadir.',
-            'dibatalkan'   => 'Pemesanan berhasil dibatalkan.',
-            default        => 'Status pemesanan berhasil diperbarui.',
+            'tidak_hadir' => 'Pemesanan berhasil ditandai tidak hadir.',
+            'dibatalkan' => $sudahBayar
+                ? 'Pemesanan berhasil dibatalkan. Silakan proses pengembalian dana (refund) pada detail pemesanan.'
+                : 'Pemesanan berhasil dibatalkan.',
+            default => 'Status pemesanan berhasil diperbarui.',
         };
 
-        return back()->with('success', $pesan);
+        $redirect = back()->with('success', $pesan);
+
+        if ($statusBaru === 'dibatalkan' && $sudahBayar) {
+            $redirect
+                ->with('open_detail_pemesanan', $pemesanan->id)
+                ->with('open_refund_form', true);
+        }
+
+        return $redirect;
     }
 
     /**
@@ -370,11 +382,11 @@ class PemesananController extends Controller
                 );
 
                 Antrean::create([
-                    'pemesanan_id'  => $pemesanan->id,
-                    'dokter_id'     => $dokterId,
-                    'tanggal'       => $tanggal->toDateString(),
+                    'pemesanan_id' => $pemesanan->id,
+                    'dokter_id' => $dokterId,
+                    'tanggal' => $tanggal->toDateString(),
                     'nomor_antrean' => $nomor,
-                    'status'        => 'menunggu',
+                    'status' => 'menunggu',
                 ]);
             }
         });
