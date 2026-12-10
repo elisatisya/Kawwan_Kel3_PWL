@@ -163,6 +163,13 @@ class PemesananController extends Controller
     {
         abort_unless($pemesanan->user_id === $request->user()->id, 403);
 
+        $totalBiaya = (int) $pemesanan->pemesananLayanan()->sum('biaya');
+        if ($totalBiaya <= 0) {
+            return back()->withErrors([
+                'pembayaran' => 'Pemesanan dengan layanan gratis (Rp 0) tidak memerlukan transfer atau bukti pembayaran.',
+            ]);
+        }
+
         $data = $request->validate([
             'metode' => ['required', Rule::in([
                 'qris',
@@ -178,7 +185,7 @@ class PemesananController extends Controller
             'bukti_pembayaran' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'metode.required' => 'Pilih metode pembayaran.',
-            'metode.in'       => 'Metode pembayaran tidak valid.',
+            'metode.in' => 'Metode pembayaran tidak valid.',
             'jumlah.required' => 'Nominal pembayaran wajib diisi.',
         ]);
 
@@ -218,10 +225,104 @@ class PemesananController extends Controller
             ]);
         }
 
+        $pembayaran = $pemesanan->pembayaran;
+
+        if ($pembayaran && $pembayaran->status !== 'dikembalikan') {
+            $data = $request->validate([
+                'refund_tujuan_metode' => ['required', Rule::in(array_keys(Pembayaran::METODE_REFUND))],
+                'refund_nomor_rekening' => ['required', 'string', 'max:50'],
+                'refund_atas_nama' => ['required', 'string', 'max:100'],
+                'refund_catatan' => ['nullable', 'string', 'max:500'],
+            ], [
+                'refund_tujuan_metode.required' => 'Pilih metode rekening / e-wallet tujuan pengembalian dana.',
+                'refund_nomor_rekening.required' => 'Nomor rekening / e-wallet wajib diisi.',
+                'refund_atas_nama.required' => 'Nama pemilik rekening / e-wallet wajib diisi.',
+            ]);
+
+            DB::transaction(function () use ($pemesanan, $pembayaran, $data) {
+                $pembayaran->update([
+                    'refund_tujuan_metode' => $data['refund_tujuan_metode'],
+                    'refund_nomor_rekening' => trim($data['refund_nomor_rekening']),
+                    'refund_atas_nama' => trim($data['refund_atas_nama']),
+                    'refund_catatan' => $data['refund_catatan'] ?? null,
+                ]);
+
+                $pemesanan->update(['status' => 'dibatalkan']);
+            });
+
+            return redirect()
+                ->route('pemilik.pemesanan.index')
+                ->with('success', 'Pemesanan berhasil dibatalkan dan data tujuan refund telah dikirim ke Kader.');
+        }
+
         $pemesanan->update(['status' => 'dibatalkan']);
 
         return redirect()
             ->route('pemilik.pemesanan.index')
             ->with('success', 'Pemesanan antrean berhasil dibatalkan.');
+    }
+
+    public function simpanRekeningRefund(Request $request, Pemesanan $pemesanan): RedirectResponse
+    {
+        abort_unless($pemesanan->user_id === $request->user()->id, 403);
+
+        $pembayaran = $pemesanan->pembayaran;
+
+        if (! $pembayaran || $pembayaran->status === 'dikembalikan') {
+            return back()->withErrors([
+                'pembayaran' => 'Data tujuan refund tidak dapat diubah untuk pemesanan ini.',
+            ]);
+        }
+
+        if ($pemesanan->status !== 'dibatalkan' && $pembayaran->status !== 'ditolak') {
+            return back()->withErrors([
+                'pembayaran' => 'Tujuan refund hanya dapat diisi untuk pemesanan yang dibatalkan atau pembayarannya ditolak.',
+            ]);
+        }
+
+        $data = $request->validate([
+            'refund_tujuan_metode' => ['required', Rule::in(array_keys(Pembayaran::METODE_REFUND))],
+            'refund_nomor_rekening' => ['required', 'string', 'max:50'],
+            'refund_atas_nama' => ['required', 'string', 'max:100'],
+            'refund_catatan' => ['nullable', 'string', 'max:500'],
+        ], [
+            'refund_tujuan_metode.required' => 'Pilih metode rekening / e-wallet tujuan pengembalian dana.',
+            'refund_nomor_rekening.required' => 'Nomor rekening / e-wallet wajib diisi.',
+            'refund_atas_nama.required' => 'Nama pemilik rekening / e-wallet wajib diisi.',
+        ]);
+
+        $pembayaran->update([
+            'refund_tujuan_metode' => $data['refund_tujuan_metode'],
+            'refund_nomor_rekening' => trim($data['refund_nomor_rekening']),
+            'refund_atas_nama' => trim($data['refund_atas_nama']),
+            'refund_catatan' => $data['refund_catatan'] ?? $pembayaran->refund_catatan,
+        ]);
+
+        return redirect()
+            ->route('pemilik.pemesanan.index')
+            ->with('success', 'Data rekening / e-wallet tujuan refund berhasil disimpan untuk diproses Kader.');
+    }
+
+    public function cetakRefund(Request $request, Pemesanan $pemesanan): View
+    {
+        abort_unless($pemesanan->user_id === $request->user()->id, 403);
+
+        $pemesanan->load([
+            'user',
+            'hewan',
+            'jadwalPelayanan',
+            'pembayaran.pencatat',
+            'pemesananLayanan.layanan',
+        ]);
+
+        $pembayaran = $pemesanan->pembayaran;
+
+        abort_unless($pembayaran && $pembayaran->status === 'dikembalikan', 404);
+
+        return view('kader.refund-cetak', [
+            'pemesanan' => $pemesanan,
+            'pembayaran' => $pembayaran,
+            'backUrl' => route('pemilik.pemesanan.index'),
+        ]);
     }
 }

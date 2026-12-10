@@ -24,8 +24,8 @@ class LayananController extends Controller
         ])->orderBy('name')->get();
 
         return view('kader.layanan', [
-            'layanan'     => $layanan,
-            'dokter'      => $dokter,
+            'layanan' => $layanan,
+            'dokter' => $dokter,
             'currentMode' => 'index',
         ]);
     }
@@ -38,7 +38,7 @@ class LayananController extends Controller
         ])->orderBy('name')->get();
 
         return view('kader.layanan', [
-            'dokter'      => $dokter,
+            'dokter' => $dokter,
             'currentMode' => 'create',
         ]);
     }
@@ -92,8 +92,8 @@ class LayananController extends Controller
         $layanan->load('dokter');
 
         return view('kader.layanan', [
-            'layanan'     => $layanan,
-            'dokter'      => $dokter,
+            'layanan' => $layanan,
+            'dokter' => $dokter,
             'currentMode' => 'edit',
         ]);
     }
@@ -149,5 +149,25 @@ class LayananController extends Controller
                     ? 'Layanan berhasil diaktifkan.'
                     : 'Layanan berhasil dinonaktifkan.'
             );
+    }
+
+    public function destroy(Layanan $layanan): RedirectResponse
+    {
+        if ($layanan->pemesananLayanan()->exists()) {
+            return redirect()
+                ->route('kader.layanan.index')
+                ->withErrors([
+                    'layanan' => 'Layanan tidak dapat dihapus karena sudah digunakan pada data pemesanan. Nonaktifkan layanan jika tidak ingin ditawarkan lagi.',
+                ]);
+        }
+
+        DB::transaction(function () use ($layanan) {
+            $layanan->dokter()->detach();
+            $layanan->delete();
+        });
+
+        return redirect()
+            ->route('kader.layanan.index')
+            ->with('success', 'Layanan berhasil dihapus.');
     }
 }

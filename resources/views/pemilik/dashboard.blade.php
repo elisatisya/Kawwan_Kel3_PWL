@@ -254,6 +254,9 @@
                 <h2>Riwayat Rekam Medis Terakhir</h2>
                 <p>Hasil diagnosa, tindakan, dan catatan medis dari dokter hewan</p>
             </div>
+            <a href="{{ route('pemilik.riwayat.index') }}" class="pemilik-btn-sm">
+                Lihat Semua
+            </a>
         </div>
 
         @if ($riwayatPemeriksaan->isEmpty())

@@ -9,6 +9,8 @@ use App\Models\Pemesanan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 class PembayaranController extends Controller
@@ -172,52 +174,100 @@ class PembayaranController extends Controller
 
         return redirect()
             ->route('kader.pemesanan.index')
-            ->with('success', 'Bukti pembayaran berhasil ditolak.');
+            ->with('success', 'Bukti pembayaran berhasil ditolak. Silakan proses pengembalian dana (refund) pada detail pemesanan.')
+            ->with('open_detail_pemesanan', $pemesanan->id)
+            ->with('open_refund_form', true);
     }
 
     /**
-     * Mencatat pengembalian dana untuk pemesanan yang dibatalkan.
+     * Mencatat pengembalian dana untuk pemesanan yang dibatalkan atau pembayarannya ditolak.
      */
     public function refund(Request $request, Pemesanan $pemesanan): RedirectResponse
     {
-        $data = $request->validate([
-            'refund_jumlah' => ['required', 'integer', 'min:1'],
+        $validator = Validator::make($request->all(), [
+            'refund_jumlah' => ['required', 'integer', 'min:0'],
             'refund_metode' => ['required', Rule::in(array_keys(Pembayaran::METODE_REFUND))],
+            'refund_nomor_rekening' => ['required', 'string', 'max:50'],
+            'refund_atas_nama' => ['required', 'string', 'max:100'],
             'refund_tanggal' => ['required', 'date', 'before_or_equal:today'],
             'refund_catatan' => ['nullable', 'string', 'max:500'],
+            'refund_bukti' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'refund_jumlah.required' => 'Jumlah pengembalian wajib diisi.',
+            'refund_jumlah.min' => 'Jumlah pengembalian tidak boleh bernilai negatif.',
             'refund_metode.required' => 'Pilih metode pengembalian.',
+            'refund_nomor_rekening.required' => 'Nomor rekening / e-wallet tujuan wajib diisi.',
+            'refund_atas_nama.required' => 'Nama pemilik rekening / e-wallet wajib diisi.',
             'refund_tanggal.required' => 'Tanggal pengembalian wajib diisi.',
             'refund_tanggal.before_or_equal' => 'Tanggal pengembalian tidak boleh melebihi hari ini.',
+            'refund_bukti.required' => 'Bukti transfer pengembalian dana wajib diunggah.',
+            'refund_bukti.image' => 'Bukti transfer refund harus berupa file gambar.',
+            'refund_bukti.mimes' => 'Format bukti transfer refund harus JPG, PNG, atau WEBP.',
+            'refund_bukti.max' => 'Ukuran bukti transfer refund maksimal 2 MB.',
         ]);
+
+        if ($validator->fails()) {
+            return back()
+                ->withInput()
+                ->withErrors($validator)
+                ->with('open_detail_pemesanan', $pemesanan->id)
+                ->with('open_refund_form', true);
+        }
+
+        $data = $validator->validated();
 
         $pembayaran = Pembayaran::where('pemesanan_id', $pemesanan->id)->firstOrFail();
 
-        if ($pemesanan->status !== 'dibatalkan' || $pembayaran->status !== 'lunas') {
-            return back()->withErrors([
-                'pembayaran' => 'Refund hanya bisa untuk pemesanan dibatalkan dengan pembayaran lunas.',
-            ]);
+        if ($pembayaran->status === 'dikembalikan') {
+            return back()
+                ->withErrors(['pembayaran' => 'Pengembalian dana untuk pemesanan ini sudah pernah dicatat.'])
+                ->with('open_detail_pemesanan', $pemesanan->id);
         }
 
-        if ((int) $data['refund_jumlah'] > $pembayaran->jumlah) {
-            return back()->withErrors([
-                'pembayaran' => 'Jumlah pengembalian tidak boleh melebihi jumlah yang dibayar.',
-            ]);
+        if ($pemesanan->status !== 'dibatalkan' && $pembayaran->status !== 'ditolak') {
+            return back()
+                ->withErrors(['pembayaran' => 'Refund hanya bisa dilakukan untuk pemesanan yang dibatalkan atau pembayarannya ditolak.'])
+                ->with('open_detail_pemesanan', $pemesanan->id);
         }
 
-        $pembayaran->update([
-            'status' => 'dikembalikan',
-            'dicatat_oleh' => $request->user()->id,
-            'refund_jumlah' => $data['refund_jumlah'],
-            'refund_metode' => $data['refund_metode'],
-            'refund_tanggal' => $data['refund_tanggal'],
-            'refund_catatan' => $data['refund_catatan'] ?? null,
-        ]);
+        if ($pembayaran->jumlah > 0 && (int) $data['refund_jumlah'] > $pembayaran->jumlah) {
+            return back()
+                ->withInput()
+                ->withErrors(['pembayaran' => 'Jumlah pengembalian tidak boleh melebihi jumlah yang dibayar.'])
+                ->with('open_detail_pemesanan', $pemesanan->id)
+                ->with('open_refund_form', true);
+        }
+
+        $pathBuktiRefund = $pembayaran->refund_bukti;
+        if ($request->hasFile('refund_bukti')) {
+            if ($pathBuktiRefund) {
+                Storage::disk('public')->delete($pathBuktiRefund);
+            }
+            $pathBuktiRefund = $request->file('refund_bukti')->store('bukti-refund', 'public');
+        }
+
+        DB::transaction(function () use ($request, $pemesanan, $pembayaran, $data, $pathBuktiRefund) {
+            $pembayaran->update([
+                'status' => 'dikembalikan',
+                'dicatat_oleh' => $request->user()->id,
+                'refund_jumlah' => $data['refund_jumlah'],
+                'refund_metode' => $data['refund_metode'],
+                'refund_tujuan_metode' => $pembayaran->refund_tujuan_metode ?? $data['refund_metode'],
+                'refund_nomor_rekening' => trim($data['refund_nomor_rekening']),
+                'refund_atas_nama' => trim($data['refund_atas_nama']),
+                'refund_tanggal' => $data['refund_tanggal'],
+                'refund_catatan' => $data['refund_catatan'] ?? null,
+                'refund_bukti' => $pathBuktiRefund,
+            ]);
+
+            if ($pemesanan->status !== 'dibatalkan') {
+                $pemesanan->update(['status' => 'dibatalkan']);
+            }
+        });
 
         return redirect()
-            ->route('kader.pemesanan.index')
-            ->with('success', 'Refund berhasil dicatat. Bukti pengembalian dapat dicetak dari detail pemesanan.');
+            ->route('kader.pembayaran.refund.cetak', $pemesanan)
+            ->with('success', 'Refund berhasil dicatat.');
     }
 
     /**

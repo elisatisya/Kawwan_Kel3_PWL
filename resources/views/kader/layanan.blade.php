@@ -311,6 +311,7 @@
                                             'id' => $item->id,
                                             'update_url' => route('kader.layanan.update', $item),
                                             'status_url' => route('kader.layanan.status', $item),
+                                            'delete_url' => route('kader.layanan.destroy', $item),
                                             'nama' => $item->nama,
                                             'deskripsi' => $item->deskripsi,
                                             'biaya' => $item->biaya,
@@ -408,6 +409,18 @@
                         <button type="submit" class="kader-modal-btn is-warning" id="dlStatusBtn">
                             <i class="fa-solid fa-power-off"></i>
                             <span>Nonaktifkan Layanan</span>
+                        </button>
+                    </form>
+
+                    <form id="dlDeleteForm"
+                          method="POST"
+                          action=""
+                          data-confirm="Yakin ingin menghapus layanan ini?">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="kader-modal-btn is-danger-outline" id="dlDeleteBtn">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Hapus Layanan</span>
                         </button>
                     </form>
                 </div>

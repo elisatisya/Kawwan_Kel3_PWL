@@ -7412,6 +7412,7 @@ body.cetak-body {
 }
 
 .pay-upload-dropzone {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -8368,7 +8369,18 @@ a.pemilik-user-profile:hover {
 #kdProofWrap[hidden],
 #kdPayRejectNote[hidden],
 #kdPayActionsWrap[hidden],
-#kdRejectForm[hidden] {
+#kdRejectForm[hidden],
+#kdRefundInfo[hidden],
+#kdRefundReqInfo[hidden],
+#kdRefundProofWrap[hidden],
+#kdRefundActionsWrap[hidden],
+#kdRefundForm[hidden],
+#ppRefundReqInfo[hidden],
+#ppRefundProofWrap[hidden],
+#ppRefundCetakBtn[hidden],
+#ppRefundReqForm[hidden],
+#ppRefundRekBtn[hidden],
+#ppBatalRefundBtn[hidden] {
     display: none;
 }
 
@@ -8922,6 +8934,31 @@ table .booking-action-btn.booking-action-pay {
 
 .kader-refund-box label {
     color: #C2410C;
+}
+
+.pay-upload-dropzone .pay-file-input {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    padding: 0;
+    border: 0;
+    pointer-events: none;
+}
+
+.kader-refund-box label.pay-upload-dropzone {
+    color: var(--warm-grey, #81766E);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.kader-refund-box label.pay-upload-dropzone:hover {
+    color: #C2410C;
+}
+
+#kdRefundBuktiPreview[hidden] {
+    display: none;
 }
 
 .kader-refund-box textarea:focus {

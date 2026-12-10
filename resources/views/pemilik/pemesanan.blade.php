@@ -277,13 +277,50 @@
                                         @elseif ($bayar->status === 'dikembalikan')
                                             <span class="pemilik-badge is-dikonfirmasi">Dikembalikan</span>
                                             <div class="pemilik-text-muted pemesanan-alasan" title="Alasan: {{ $bayar->refund_catatan }}">
-                                                Rp {{ number_format($bayar->refund_jumlah, 0, ',', '.') }} via {{ \App\Models\Pembayaran::METODE_REFUND[$bayar->refund_metode] ?? '-' }}, {{ $bayar->refund_tanggal?->format('d M Y') }}
+                                                Rp {{ number_format($bayar->refund_jumlah, 0, ',', '.') }} via {{ \App\Models\Pembayaran::METODE_REFUND[$bayar->refund_metode] ?? '-' }}
+                                                @if ($bayar->refund_nomor_rekening)
+                                                    ({{ $bayar->refund_nomor_rekening }})
+                                                @endif
+                                                , {{ $bayar->refund_tanggal?->format('d M Y') }}
                                             </div>
+                                            @if ($bayar->refund_bukti)
+                                                <div style="margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap;">
+                                                    <a href="{{ asset('storage/' . $bayar->refund_bukti) }}"
+                                                       target="_blank"
+                                                       rel="noopener noreferrer"
+                                                       class="pemilik-text-muted"
+                                                       style="color: #C2410C; font-weight: 600; text-decoration: underline;">
+                                                        <i class="fa-regular fa-image"></i> Lihat Bukti Refund
+                                                    </a>
+                                                    <a href="{{ route('pemilik.pemesanan.refund.cetak', $p) }}"
+                                                       target="_blank"
+                                                       rel="noopener noreferrer"
+                                                       class="pemilik-text-muted"
+                                                       style="color: #166534; font-weight: 600; text-decoration: underline;">
+                                                        <i class="fa-solid fa-print"></i> Cetak Bukti
+                                                    </a>
+                                                </div>
+                                            @else
+                                                <div style="margin-top: 4px;">
+                                                    <a href="{{ route('pemilik.pemesanan.refund.cetak', $p) }}"
+                                                       target="_blank"
+                                                       rel="noopener noreferrer"
+                                                       class="pemilik-text-muted"
+                                                       style="color: #166534; font-weight: 600; text-decoration: underline;">
+                                                        <i class="fa-solid fa-print"></i> Cetak Bukti
+                                                    </a>
+                                                </div>
+                                            @endif
                                         @else
                                             <span class="pemilik-badge is-menunggu">Ditolak</span>
                                             @if ($bayar->catatan)
                                                 <div class="pemilik-text-muted pemesanan-alasan" title="{{ $bayar->catatan }}">Alasan: {{ $bayar->catatan }}</div>
                                             @endif
+                                        @endif
+                                        @if ($bayar->status !== 'dikembalikan' && $bayar->refund_nomor_rekening)
+                                            <div class="pemilik-text-muted pemesanan-alasan">
+                                                Tujuan refund: {{ \App\Models\Pembayaran::METODE_REFUND[$bayar->refund_tujuan_metode] ?? '-' }} ({{ $bayar->refund_nomor_rekening }})
+                                            </div>
                                         @endif
                                         <div class="pemilik-text-muted">
                                             Rp {{ number_format($bayar->jumlah, 0, ',', '.') }}
@@ -300,12 +337,18 @@
                                             } }})
                                         </div>
                                     @else
-                                        <span class="pemilik-badge is-neutral">Belum Dibayar</span>
+                                        @if ($totalBiaya <= 0)
+                                            <span class="pemilik-badge is-tersedia">Gratis</span>
+                                            <div class="pemilik-text-muted">Tanpa pembayaran</div>
+                                        @else
+                                            <span class="pemilik-badge is-neutral">Belum Dibayar</span>
+                                        @endif
                                     @endif
                                 </td>
                                 <td>
                                     @php
-                                        $bisaBayar = ! in_array($p->status, ['dibatalkan', 'tidak_hadir', 'selesai']) && (! $bayar || $bayar->status === 'ditolak');
+                                        $isGratis = $totalBiaya <= 0;
+                                        $bisaBayar = ! $isGratis && ! in_array($p->status, ['dibatalkan', 'tidak_hadir', 'selesai']) && (! $bayar || $bayar->status === 'ditolak');
                                         $bisaBatal = $p->status === 'menunggu';
                                         $hewanLabel = ucfirst($p->hewan?->jenis ?? '-') . ($p->hewan?->ras ? ' (' . $p->hewan->ras . ')' : '');
                                         $jadwalLabel = $p->jadwalPelayanan
@@ -321,12 +364,12 @@
                                             'dokter' => $p->jadwalPelayanan?->dokter?->name ?? 'Dokter Puskeswan',
                                             'layanan' => $layananLabel,
                                             'total_biaya' => $totalBiaya > 0 ? $totalBiaya : 0,
-                                            'total_label' => 'Rp ' . number_format($totalBiaya, 0, ',', '.'),
+                                            'total_label' => $isGratis ? 'Gratis (Rp 0)' : 'Rp ' . number_format($totalBiaya, 0, ',', '.'),
                                             'antrean' => $antreanList->isNotEmpty() ? $antreanList->pluck('nomor_antrean')->join(', ') : 'Menunggu verifikasi',
                                             'status' => $p->status,
                                             'status_label' => ucfirst(str_replace('_', ' ', $p->status)),
                                             'badge_status' => $badgeStatus,
-                                            'pay_status' => $bayar?->status ?? 'belum_dibayar',
+                                            'pay_status' => $bayar?->status ?? ($isGratis ? 'gratis' : 'belum_dibayar'),
                                             'pay_status_label' => $bayar
                                                 ? match ($bayar->status) {
                                                     'lunas' => 'Lunas',
@@ -334,17 +377,39 @@
                                                     'dikembalikan' => 'Dikembalikan',
                                                     default => 'Ditolak',
                                                 }
-                                                : 'Belum Dibayar',
+                                                : ($isGratis ? 'Gratis' : 'Belum Dibayar'),
                                             'pay_metode' => $bayar ? match($bayar->metode) {
                                                 'qris' => 'QRIS', 'gopay' => 'GoPay', 'ovo' => 'OVO', 'dana' => 'DANA',
                                                 'transfer_bca' => 'Transfer BCA', 'transfer_bri' => 'Transfer BRI',
                                                 'transfer_mandiri' => 'Transfer Mandiri', 'transfer_bni' => 'Transfer BNI',
                                                 default => strtoupper($bayar->metode),
-                                            } : '-',
+                                            } : ($isGratis ? 'Tanpa Pembayaran' : '-'),
                                             'pay_catatan' => $bayar?->catatan,
                                             'pay_refund' => $bayar?->status === 'dikembalikan'
-                                                ? 'Dana Rp ' . number_format($bayar->refund_jumlah, 0, ',', '.') . ' dikembalikan via ' . (\App\Models\Pembayaran::METODE_REFUND[$bayar->refund_metode] ?? '-') . ' pada ' . ($bayar->refund_tanggal?->format('d M Y') ?? '-') . '.' . ($bayar->refund_catatan ? ' Alasan: ' . $bayar->refund_catatan : '')
+                                                ? 'Dana Rp ' . number_format($bayar->refund_jumlah, 0, ',', '.')
+                                                    . ' dikembalikan via ' . (\App\Models\Pembayaran::METODE_REFUND[$bayar->refund_metode] ?? '-')
+                                                    . ($bayar->refund_nomor_rekening ? ' ke ' . $bayar->refund_nomor_rekening . ($bayar->refund_atas_nama ? ' (a.n. ' . $bayar->refund_atas_nama . ')' : '') : '')
+                                                    . ' pada ' . ($bayar->refund_tanggal?->format('d M Y') ?? '-') . '.'
+                                                    . ($bayar->refund_catatan ? ' Catatan: ' . $bayar->refund_catatan : '')
                                                 : null,
+                                            'refund_bukti_url' => ($bayar && $bayar->status === 'dikembalikan' && $bayar->refund_bukti)
+                                                ? asset('storage/' . $bayar->refund_bukti)
+                                                : null,
+                                            'refund_cetak_url' => ($bayar && $bayar->status === 'dikembalikan')
+                                                ? route('pemilik.pemesanan.refund.cetak', $p)
+                                                : null,
+                                            'sudah_bayar' => (bool) ($bayar && $bayar->status !== 'dikembalikan'),
+                                            'bisa_isi_refund' => (bool) ($bayar && $bayar->status !== 'dikembalikan' && ($p->status === 'dibatalkan' || $bayar->status === 'ditolak')),
+                                            'refund_rek_url' => route('pemilik.pemesanan.refund-rekening', $p),
+                                            'refund_tujuan' => ($bayar && $bayar->refund_nomor_rekening) ? [
+                                                'metode_kode' => $bayar->refund_tujuan_metode,
+                                                'metode_label' => \App\Models\Pembayaran::METODE_REFUND[$bayar->refund_tujuan_metode] ?? ($bayar->refund_tujuan_metode ?? '-'),
+                                                'nomor_rekening' => $bayar->refund_nomor_rekening,
+                                                'atas_nama' => $bayar->refund_atas_nama,
+                                                'catatan' => $bayar->refund_catatan,
+                                            ] : null,
+                                            'default_nama' => auth()->user()->name,
+                                            'default_telepon' => auth()->user()->nomor_telepon,
                                             'bisa_bayar' => $bisaBayar,
                                             'bayar_label' => ($bayar && $bayar->status === 'ditolak') ? 'Bayar Ulang' : 'Bayar Sekarang',
                                             'bayar_url' => route('pemilik.pemesanan.bayar', $p),
@@ -432,7 +497,17 @@
                     </div>
                 </div>
                 <div id="ppRejectNote" class="kader-reject-note" hidden></div>
+                <div id="ppRefundReqInfo" class="kader-reject-note" style="background:#FFF7ED;border-color:#FED7AA;color:#9A3412;" hidden></div>
                 <div id="ppRefundNote" class="pemilik-text-muted" hidden></div>
+                <div id="ppRefundProofWrap" class="kader-proof-wrap" hidden>
+                    <a id="ppRefundProofLink" href="#" target="_blank" rel="noopener noreferrer">
+                        <img id="ppRefundProofImg" src="" alt="Bukti transfer refund" class="kader-proof-thumb">
+                    </a>
+                    <small>Bukti transfer pengembalian dana dari Kader. Klik untuk melihat ukuran penuh.</small>
+                    <a id="ppRefundCetakBtn" href="#" target="_blank" rel="noopener noreferrer" class="kader-modal-btn is-neutral" hidden>
+                        <i class="fa-solid fa-print"></i> Cetak Bukti Refund
+                    </a>
+                </div>
             </div>
 
             <div id="ppActionsSection" class="kader-detail-section">
@@ -443,6 +518,16 @@
                     <button type="button" class="kader-modal-btn is-primary" id="ppBayarBtn" hidden>
                         <i class="fa-solid fa-wallet"></i>
                         <span id="ppBayarBtnText">Bayar Sekarang</span>
+                    </button>
+
+                    <button type="button" class="kader-modal-btn is-warning" id="ppRefundRekBtn" onclick="togglePemilikRefundForm('rekening')" hidden>
+                        <i class="fa-solid fa-building-columns"></i>
+                        <span id="ppRefundRekBtnText">Isi Rekening Refund</span>
+                    </button>
+
+                    <button type="button" class="kader-modal-btn is-danger-outline" id="ppBatalRefundBtn" onclick="togglePemilikRefundForm('batal')" hidden>
+                        <i class="fa-solid fa-ban"></i>
+                        <span>Batalkan &amp; Ajukan Refund</span>
                     </button>
 
                     <form id="ppBatalForm"
@@ -458,6 +543,40 @@
                         </button>
                     </form>
                 </div>
+
+                <form id="ppRefundReqForm" method="POST" action="" class="kader-reject-box kader-refund-box" hidden>
+                    @csrf
+                    @method('PATCH')
+                    <strong id="ppRefundFormHeading" style="font-size:13px;color:#9A3412;">Tujuan Pengembalian Dana (Refund)</strong>
+                    <div class="kader-detail-grid">
+                        <div>
+                            <label for="ppRefundMetode">Bank / E-Wallet Tujuan *</label>
+                            <select id="ppRefundMetode" name="refund_tujuan_metode" required onchange="prefillPemilikRefundNumber(this.value)">
+                                <option value="">-- Pilih Tujuan --</option>
+                                @foreach (\App\Models\Pembayaran::METODE_REFUND as $kode => $label)
+                                    <option value="{{ $kode }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ppRefundNomor">No. Rekening / No. E-Wallet *</label>
+                            <input type="text" id="ppRefundNomor" name="refund_nomor_rekening" maxlength="50" placeholder="Contoh: 081234567890 / 1234567890" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="ppRefundAtasNama">Atas Nama Pemilik Rekening *</label>
+                        <input type="text" id="ppRefundAtasNama" name="refund_atas_nama" maxlength="100" placeholder="Nama lengkap sesuai rekening / e-wallet" required>
+                    </div>
+                    <div>
+                        <label for="ppRefundCatatan">Catatan / Alasan (Opsional)</label>
+                        <textarea id="ppRefundCatatan" name="refund_catatan" rows="2" maxlength="500" placeholder="Contoh: Salah transfer atau ingin menjadwal ulang..."></textarea>
+                    </div>
+                    <div class="kader-reject-submit">
+                        <button type="button" class="kader-modal-btn is-neutral" onclick="togglePemilikRefundForm(null, false)">Batal</button>
+                        <button type="submit" class="kader-modal-btn is-primary" id="ppRefundSubmitBtn">Kirim Tujuan Refund</button>
+                    </div>
+                </form>
+
                 <div id="ppNoActionsEmpty" class="kader-detail-empty" hidden>
                     Tidak ada tindakan lanjutan untuk pemesanan ini.
                 </div>

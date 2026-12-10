@@ -1,38 +1,34 @@
 <?php
 
-use App\Http\Controllers\LandingPageController;
-use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VerifikasiController;
 // Auth Controllers
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
-
 // Admin Controllers
-use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\VerifikasiController;
-
+use App\Http\Controllers\Dokter\JadwalController as DokterJadwalController;
+use App\Http\Controllers\Dokter\PemeriksaanController;
 // Pemilik Controllers
+use App\Http\Controllers\Dokter\ProfilController;
+use App\Http\Controllers\Dokter\RiwayatController;
+use App\Http\Controllers\Kader\AntreanController;
+use App\Http\Controllers\Kader\ArtikelController;
+use App\Http\Controllers\Kader\JadwalController; // BARU
+// Dokter Controllers
+use App\Http\Controllers\Kader\LayananController;
+use App\Http\Controllers\Kader\PembayaranController;
+use App\Http\Controllers\Kader\PemesananController;
+use App\Http\Controllers\LandingPageController;
+// Kader Controllers
 use App\Http\Controllers\Pemilik\DashboardController;
 use App\Http\Controllers\Pemilik\HewanController as PemilikHewanController;
 use App\Http\Controllers\Pemilik\JadwalController as PemilikJadwalController;
 use App\Http\Controllers\Pemilik\PemesananController as PemilikPemesananController;
-use App\Http\Controllers\Pemilik\ProfilController as PemilikProfilController; // BARU
-
-// Dokter Controllers
-use App\Http\Controllers\Dokter\JadwalController as DokterJadwalController;
-use App\Http\Controllers\Dokter\PemeriksaanController;
-use App\Http\Controllers\Dokter\ProfilController;
-use App\Http\Controllers\Dokter\RiwayatController;
-
-// Kader Controllers
-use App\Http\Controllers\Kader\AntreanController;
-use App\Http\Controllers\Kader\ArtikelController;
-use App\Http\Controllers\Kader\JadwalController;
-use App\Http\Controllers\Kader\LayananController;
-use App\Http\Controllers\Kader\PembayaranController;
-use App\Http\Controllers\Kader\PemesananController;
+use App\Http\Controllers\Pemilik\ProfilController as PemilikProfilController;
+use App\Http\Controllers\Pemilik\RiwayatController as PemilikRiwayatController;
+use Illuminate\Support\Facades\Route;
 
 // LANDING PAGE
 Route::get('/', [LandingPageController::class, 'index'])->name('landing');
@@ -60,7 +56,7 @@ Route::post('/logout', [LoginController::class, 'logout'])
     ->name('logout');
 
 // PEMILIK HEWAN
-Route::middleware(['auth', 'role:pemilik_hewan,pemilik'])
+Route::middleware(['auth', 'aktif', 'role:pemilik_hewan,pemilik'])
     ->prefix('pemilik')
     ->name('pemilik.')
     ->group(function () {
@@ -83,6 +79,12 @@ Route::middleware(['auth', 'role:pemilik_hewan,pemilik'])
         Route::post('/pemesanan', [PemilikPemesananController::class, 'store'])->name('pemesanan.store');
         Route::post('/pemesanan/{pemesanan}/pembayaran', [PemilikPemesananController::class, 'bayar'])->name('pemesanan.bayar');
         Route::patch('/pemesanan/{pemesanan}/batal', [PemilikPemesananController::class, 'batal'])->name('pemesanan.batal');
+        Route::patch('/pemesanan/{pemesanan}/refund-rekening', [PemilikPemesananController::class, 'simpanRekeningRefund'])->name('pemesanan.refund-rekening');
+        Route::get('/pemesanan/{pemesanan}/pembayaran/refund/cetak', [PemilikPemesananController::class, 'cetakRefund'])->name('pemesanan.refund.cetak');
+
+        // Riwayat Pemeriksaan
+        Route::get('/riwayat', [PemilikRiwayatController::class, 'index'])->name('riwayat.index');
+        Route::get('/riwayat/{pemeriksaan}/cetak', [PemilikRiwayatController::class, 'cetak'])->name('riwayat.cetak');
 
         // Profil (BARU)
         Route::get('/profil', [PemilikProfilController::class, 'edit'])->name('profil');
@@ -91,7 +93,7 @@ Route::middleware(['auth', 'role:pemilik_hewan,pemilik'])
     });
 
 // ADMIN
-Route::middleware(['auth', 'role:admin'])
+Route::middleware(['auth', 'aktif', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
@@ -140,7 +142,7 @@ Route::middleware(['auth', 'role:admin'])
     });
 
 // DOKTER
-Route::middleware(['auth', 'role:dokter_hewan,dokter'])
+Route::middleware(['auth', 'aktif', 'role:dokter_hewan,dokter'])
     ->prefix('dokter')
     ->name('dokter.')
     ->group(function () {
@@ -178,7 +180,7 @@ Route::middleware(['auth', 'role:dokter_hewan,dokter'])
     });
 
 // KADER
-Route::middleware(['auth', 'role:kader'])
+Route::middleware(['auth', 'aktif', 'role:kader'])
     ->prefix('kader')
     ->name('kader.')
     ->group(function () {
@@ -226,7 +228,7 @@ Route::middleware(['auth', 'role:kader'])
 
         // Pengelolaan Layanan dan Harga
         Route::resource('layanan', LayananController::class)
-            ->only(['index', 'create', 'store', 'edit', 'update']);
+            ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
 
         Route::patch('/layanan/{layanan}/status', [LayananController::class, 'toggleStatus'])
             ->name('layanan.status');
