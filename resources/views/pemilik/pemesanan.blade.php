@@ -132,14 +132,18 @@
 
                     <div class="pemilik-form-group">
                         <label for="jadwal_pelayanan_id">Pilih Jadwal Pelayanan *</label>
-                        <select id="jadwal_pelayanan_id" name="jadwal_pelayanan_id" required>
+                        <select id="jadwal_pelayanan_id" name="jadwal_pelayanan_id" required onchange="syncLayananByJadwal()">
                             <option value="">Pilih jadwal pelayanan</option>
                             @foreach ($jadwalTersedia as $j)
                                 @php
                                     $sisa = $j->kuota === null ? 'tanpa batas' : ($j->kuota - $j->terpakai);
+                                    $dokterLayananIds = $j->dokter?->layananDokter?->pluck('id')->values()->all() ?? [];
+                                    $spesialisText = $j->dokter?->spesialis ? ' [' . $j->dokter->spesialis . ']' : '';
                                 @endphp
-                                <option value="{{ $j->id }}" @selected((old('jadwal_pelayanan_id') ?? $jadwalDipilih) == $j->id)>
-                                    {{ $j->tanggal->format('d M Y') }} ({{ substr($j->waktu_mulai, 0, 5) }} - {{ substr($j->waktu_selesai, 0, 5) }} WIB) — {{ $j->dokter?->name ?? 'Dokter Puskeswan' }} (Sisa kuota: {{ $sisa }})
+                                <option value="{{ $j->id }}"
+                                        data-layanan-ids='@json($dokterLayananIds)'
+                                        @selected((old('jadwal_pelayanan_id') ?? $jadwalDipilih) == $j->id)>
+                                    {{ $j->tanggal->format('d M Y') }} ({{ substr($j->waktu_mulai, 0, 5) }} - {{ substr($j->waktu_selesai, 0, 5) }} WIB) — {{ $j->dokter?->name ?? 'Dokter Puskeswan' }}{{ $spesialisText }} (Sisa kuota: {{ $sisa }})
                                 </option>
                             @endforeach
                         </select>
@@ -150,9 +154,9 @@
                 </div>
 
                 @if ($daftarLayanan->isNotEmpty())
-                    <div class="pemilik-form-group">
-                        <label>Pilih Layanan Pelayanan (Opsional)</label>
-                        <div class="pemilik-service-checks">
+                    <div class="pemilik-form-group" id="layananSection" style="display: none;">
+                        <label>Pilih Layanan Pelayanan * <small class="text-muted" id="layananSyncHint">(Wajib pilih minimal 1 layanan)</small></label>
+                        <div class="pemilik-service-checks" id="pemilikServiceChecks">
                             @php
                                 $oldLayanan = old('layanan_ids', []);
                             @endphp
@@ -170,6 +174,9 @@
                                 </label>
                             @endforeach
                         </div>
+                        @error('layanan_ids')
+                            <span class="pemilik-form-error">{{ $message }}</span>
+                        @enderror
                         <p class="pemilik-total-estimate">
                             <span>Estimasi Total Biaya:</span>
                             <strong id="pemilikTotalEstimasi">Rp 0</strong>
@@ -183,6 +190,69 @@
                     </button>
                 </div>
             </form>
+            <script>
+                function syncLayananByJadwal() {
+                    const select = document.getElementById('jadwal_pelayanan_id');
+                    const section = document.getElementById('layananSection');
+                    const container = document.getElementById('pemilikServiceChecks');
+                    const hint = document.getElementById('layananSyncHint');
+                    if (!select || !container || !section) return;
+
+                    if (!select.value) {
+                        section.style.display = 'none';
+                        container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                            if (cb.checked) {
+                                cb.checked = false;
+                                cb.dispatchEvent(new Event('change', { bubbles: true }));
+                            }
+                        });
+                        return;
+                    }
+
+                    section.style.display = '';
+                    const selectedOpt = select.options[select.selectedIndex];
+                    let allowedIds = [];
+                    if (selectedOpt && selectedOpt.dataset.layananIds) {
+                        try {
+                            allowedIds = JSON.parse(selectedOpt.dataset.layananIds);
+                        } catch {}
+                    }
+
+                    const filterActive = Array.isArray(allowedIds) && allowedIds.length > 0;
+                    if (hint) {
+                        hint.textContent = filterActive
+                            ? '(Wajib pilih minimal 1 — disesuaikan dengan spesialisasi dokter)'
+                            : '(Wajib pilih minimal 1 layanan)';
+                    }
+
+                    container.querySelectorAll('.pemilik-service-check-item').forEach(item => {
+                        const cb = item.querySelector('input[type="checkbox"]');
+                        if (!cb) return;
+                        const id = Number(cb.value);
+                        const allowed = !filterActive || allowedIds.includes(id);
+                        item.style.display = allowed ? '' : 'none';
+                        if (!allowed && cb.checked) {
+                            cb.checked = false;
+                            cb.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    });
+                }
+
+                document.addEventListener('DOMContentLoaded', () => {
+                    syncLayananByJadwal();
+
+                    const form = document.getElementById('pemilikBookingForm');
+                    form?.addEventListener('submit', (e) => {
+                        const container = document.getElementById('pemilikServiceChecks');
+                        if (!container) return;
+                        const checked = container.querySelectorAll('input[type="checkbox"]:checked').length;
+                        if (checked === 0) {
+                            e.preventDefault();
+                            alert('Pilih minimal satu layanan pelayanan terlebih dahulu.');
+                        }
+                    });
+                });
+            </script>
         @endif
     </section>
 

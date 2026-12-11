@@ -61,6 +61,21 @@
             </header>
 
             <main class="admin-content">
+    @if (session('success'))
+        <div class="pemilik-alert is-success" style="margin-bottom: 16px;">
+            <i class="fa-solid fa-circle-check"></i> {{ session('success') }}
+        </div>
+    @endif
+    @if (session('error'))
+        <div class="pemilik-alert is-error" style="margin-bottom: 16px;">
+            <i class="fa-solid fa-circle-exclamation"></i> {{ session('error') }}
+        </div>
+    @endif
+    @if ($errors->any())
+        <div class="pemilik-alert is-error" style="margin-bottom: 16px;">
+            <i class="fa-solid fa-circle-exclamation"></i> {{ $errors->first() }}
+        </div>
+    @endif
     {{-- Statistik Ringkasan Role --}}
     <div class="admin-stats">
         <div class="admin-stat-card">
@@ -189,6 +204,11 @@
                                     <span class="admin-user-role-badge is-{{ str_replace(' ', '_', strtolower($user->role)) }}">
                                         {{ $user->role_label }}
                                     </span>
+                                    @if($user->hasRole('dokter') && $user->spesialis)
+                                        <small class="d-block text-muted" style="margin-top: 4px; font-weight: 600; color: var(--orange);">
+                                            {{ $user->spesialis }}
+                                        </small>
+                                    @endif
                                 </td>
                                 <td>
                                     <span class="admin-status-badge {{ $user->status_badge_class }}">
@@ -215,6 +235,7 @@
                                             'nomor_telepon' => $user->nomor_telepon,
                                             'alamat' => $user->alamat,
                                             'role' => $user->role,
+                                            'spesialis' => $user->spesialis,
                                             'status' => $user->status,
                                             'is_self' => $user->id === auth()->id(),
                                         ];
@@ -256,6 +277,36 @@
         @endif
     </section>
 
+    {{-- Daftar Spesialis Dokter Hewan --}}
+    <section class="admin-card" style="margin-top: 18px;">
+        <div class="admin-card-head">
+            <div>
+                <h3 class="admin-card-title">Daftar Spesialis Dokter Hewan</h3>
+                <p class="admin-card-sub">Referensi 9 bidang spesialisasi dokter hewan yang tersinkronisasi dengan layanan pemeriksaan &amp; pemesanan.</p>
+            </div>
+        </div>
+        <div class="pemilik-layanan-grid">
+            @foreach ($spesialisList as $namaSpesialis => $infoSpesialis)
+                <div class="pemilik-layanan-card">
+                    <div>
+                        <div class="pemilik-layanan-top">
+                            <div class="pemilik-layanan-icon">
+                                <i class="fa-solid fa-user-doctor"></i>
+                            </div>
+                            <span class="pemilik-layanan-duration">
+                                {{ $spesialisCounts[$namaSpesialis] ?? 0 }} Dokter
+                            </span>
+                        </div>
+                        <div class="pemilik-layanan-body" style="margin-top: 10px;">
+                            <h3>{{ $namaSpesialis }}</h3>
+                            <p>{{ $infoSpesialis['deskripsi'] }}</p>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </section>
+
     {{-- MODAL TAMBAH PETUGAS (CRUD Create) --}}
     <div class="admin-modal-backdrop" id="modalCreateBackdrop">
         <div class="admin-modal" id="modalCreate">
@@ -272,11 +323,22 @@
 
                     <div class="form-group">
                         <label class="form-label" for="createRole">Peran Petugas <span class="text-danger">*</span></label>
-                        <select name="role" id="createRole" class="form-control" required>
+                        <select name="role" id="createRole" class="form-control" required onchange="toggleCreateSpesialis()">
                             <option value="{{ \App\Models\User::ROLE_DOKTER }}">Dokter Hewan (Pelayanan medis & rekam medis)</option>
                             <option value="{{ \App\Models\User::ROLE_KADER }}">Kader Puskesmas (Pendaftaran, kedatangan, artikel)</option>
                             <option value="{{ \App\Models\User::ROLE_ADMIN }}">Administrator Sistem</option>
                         </select>
+                    </div>
+
+                    <div class="form-group" id="createSpesialisGroup" style="margin-top: 12px;">
+                        <label class="form-label" for="createSpesialis">Spesialis Dokter Hewan <span class="text-danger">*</span></label>
+                        <select name="spesialis" id="createSpesialis" class="form-control">
+                            <option value="">Pilih Spesialis</option>
+                            @foreach ($spesialisList as $namaSpesialis => $infoSpesialis)
+                                <option value="{{ $namaSpesialis }}">{{ $namaSpesialis }}</option>
+                            @endforeach
+                        </select>
+                        <small class="text-muted">Layanan dokter akan otomatis disinkronkan sesuai spesialisasi yang dipilih.</small>
                     </div>
 
                     <div class="form-group" style="margin-top: 12px;">
@@ -359,7 +421,7 @@
                     <div class="form-row-2" style="margin-top: 12px;">
                         <div class="form-group">
                             <label class="form-label" for="editRole">Peran / Role <span class="text-danger">*</span></label>
-                            <select name="role" id="editRole" class="form-control" required>
+                            <select name="role" id="editRole" class="form-control" required onchange="toggleEditSpesialis()">
                                 <option value="{{ \App\Models\User::ROLE_PEMILIK }}">Pemilik Hewan</option>
                                 <option value="{{ \App\Models\User::ROLE_DOKTER }}">Dokter Hewan</option>
                                 <option value="{{ \App\Models\User::ROLE_KADER }}">Kader Puskesmas</option>
@@ -376,6 +438,17 @@
                                 <option value="{{ \App\Models\User::STATUS_NONAKTIF }}">Nonaktif</option>
                             </select>
                         </div>
+                    </div>
+
+                    <div class="form-group" id="editSpesialisGroup" style="margin-top: 12px; display: none;">
+                        <label class="form-label" for="editSpesialis">Spesialis Dokter Hewan</label>
+                        <select name="spesialis" id="editSpesialis" class="form-control">
+                            <option value="">Pilih Spesialis</option>
+                            @foreach ($spesialisList as $namaSpesialis => $infoSpesialis)
+                                <option value="{{ $namaSpesialis }}">{{ $namaSpesialis }}</option>
+                            @endforeach
+                        </select>
+                        <small class="text-muted">Hanya Administrator yang dapat mengubah spesialisasi dokter.</small>
                     </div>
 
                     <div class="form-group" style="margin-top: 12px;">
@@ -435,7 +508,29 @@
         });
     </script>
     <script>
+    function toggleCreateSpesialis() {
+        const role = document.getElementById('createRole')?.value;
+        const group = document.getElementById('createSpesialisGroup');
+        const select = document.getElementById('createSpesialis');
+        if (!group || !select) return;
+        const isDokter = role === "{{ \App\Models\User::ROLE_DOKTER }}";
+        group.style.display = isDokter ? 'block' : 'none';
+        select.required = isDokter;
+        if (!isDokter) select.value = '';
+    }
+
+    function toggleEditSpesialis() {
+        const role = document.getElementById('editRole')?.value;
+        const group = document.getElementById('editSpesialisGroup');
+        const select = document.getElementById('editSpesialis');
+        if (!group || !select) return;
+        const isDokter = role === "{{ \App\Models\User::ROLE_DOKTER }}" || role === 'dokter';
+        group.style.display = isDokter ? 'block' : 'none';
+        if (!isDokter) select.value = '';
+    }
+
     function openCreateUserModal() {
+        toggleCreateSpesialis();
         document.getElementById('modalCreateBackdrop').classList.add('is-open');
     }
 
@@ -454,7 +549,9 @@
         document.getElementById('editAlamat').value = user.alamat || '';
         document.getElementById('editRole').value = user.role || '';
         document.getElementById('editStatus').value = user.status || '';
+        document.getElementById('editSpesialis').value = user.spesialis || '';
         document.getElementById('editPassword').value = '';
+        toggleEditSpesialis();
 
         const roleSelect = document.getElementById('editRole');
         const roleHint = document.getElementById('editRoleHint');

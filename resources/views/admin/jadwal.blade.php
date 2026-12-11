@@ -299,7 +299,7 @@
                     <select id="dokter_id" name="dokter_id" required>
                         <option value="">Pilih dokter hewan</option>
                         @foreach ($dokterList as $dok)
-                            <option value="{{ $dok->id }}" @selected(old('dokter_id') == $dok->id)>{{ $dok->name }}</option>
+                            <option value="{{ $dok->id }}" @selected(old('dokter_id') == $dok->id)>{{ $dok->name }}{{ $dok->spesialis ? ' — ' . $dok->spesialis : '' }}</option>
                         @endforeach
                     </select>
                 </div>

@@ -91,7 +91,12 @@
                             <tr>
                                 <td><strong>{{ $j->tanggal->translatedFormat('d M Y') }}</strong></td>
                                 <td>{{ substr($j->waktu_mulai, 0, 5) }} - {{ substr($j->waktu_selesai, 0, 5) }} WIB</td>
-                                <td>{{ $j->dokter?->name ?? 'Dokter Puskeswan' }}</td>
+                                <td>
+                                    <strong>{{ $j->dokter?->name ?? 'Dokter Puskeswan' }}</strong>
+                                    @if ($j->dokter?->spesialis)
+                                        <small class="d-block text-muted">{{ $j->dokter->spesialis }}</small>
+                                    @endif
+                                </td>
                                 <td>
                                     @if ($j->dokter && $j->dokter->layananDokter->isNotEmpty())
                                         @php $semuaLayanan = $j->dokter->layananDokter->pluck('nama'); @endphp
