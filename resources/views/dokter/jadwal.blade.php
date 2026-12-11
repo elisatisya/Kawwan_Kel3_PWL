@@ -17,67 +17,13 @@
 
     <div class="dokter-shell">
 
-        <div class="dokter-backdrop" id="dokterBackdrop"></div>
-
-        <aside class="dokter-sidebar" id="dokterSidebar">
-            <a href="{{ route('dokter.dashboard') }}" class="dokter-brand">
-                <img src="{{ asset('images/logo-kawwan.png') }}" alt="Logo KAWWAN">
-            </a>
-
-            <p class="dokter-menu-label">Menu Dokter</p>
-
-            <nav class="dokter-menu" aria-label="Navigasi dokter">
-                <a href="{{ route('dokter.dashboard') }}" class="{{ request()->routeIs('dokter.dashboard') ? 'active' : '' }}">
-                    Dashboard
-                </a>
-                <a href="{{ route('dokter.jadwal.index') }}" class="{{ request()->routeIs('dokter.jadwal.*') ? 'active' : '' }}">
-                    Jadwal Praktik
-                </a>
-                <a href="{{ route('dokter.pemeriksaan.index') }}" class="{{ request()->routeIs('dokter.pemeriksaan.*') ? 'active' : '' }}">
-                    Pemeriksaan
-                </a>
-                <a href="{{ route('dokter.riwayat.index') }}" class="{{ request()->routeIs('dokter.riwayat.*') ? 'active' : '' }}">
-                    Riwayat Pemeriksaan
-                </a>
-                <a href="{{ route('dokter.profil') }}" class="{{ request()->routeIs('dokter.profil*') ? 'active' : '' }}">
-                    Profil
-                </a>
-            </nav>
-
-            <form action="{{ route('logout') }}" method="POST" class="dokter-logout" id="formLogout">
-                @csrf
-                <button type="button" class="btn btn-outline" onclick="confirmLogout('dokter hewan')">
-                    Keluar
-                </button>
-            </form>
-        </aside>
+        @include('dokter.partials.sidebar')
 
         <div class="dokter-main">
-            <header class="dokter-topbar">
-                <div class="dokter-topbar-left">
-                    <button class="dokter-menu-toggle" id="dokterMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
-                        <i class="fa-solid fa-bars"></i>
-                    </button>
-                    <div class="topbar-title-group">
-                        <h2>Jadwal Praktik Dokter</h2>
-                        <p class="topbar-sub">Kelola jadwal praktik Anda, pantau jadwal seluruh dokter, dan kalender mingguan.</p>
-                    </div>
-                </div>
-
-                <a href="{{ route('dokter.profil') }}" class="dokter-user" title="Buka halaman profil">
-                    <div class="dokter-avatar">
-                        @if (auth()->user()->foto)
-                            <img src="{{ asset('storage/'.auth()->user()->foto) }}" alt="Foto {{ auth()->user()->name }}">
-                        @else
-                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                        @endif
-                    </div>
-                    <div>
-                        <span class="dokter-user-name">{{ trim((auth()->user()->gelar_depan ? auth()->user()->gelar_depan.' ' : '').auth()->user()->name.(auth()->user()->gelar_belakang ? ', '.auth()->user()->gelar_belakang : '')) }}</span>
-                        <span class="dokter-user-role">Dokter Hewan</span>
-                    </div>
-                </a>
-            </header>
+            @include('dokter.partials.topbar', [
+                'title' => 'Jadwal Praktik Dokter',
+                'subtitle' => 'Kelola jadwal praktik Anda, pantau jadwal seluruh dokter, dan kalender mingguan.',
+            ])
 
             <main class="dokter-content">
 
