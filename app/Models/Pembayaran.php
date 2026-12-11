@@ -26,6 +26,12 @@ class Pembayaran extends Model
 
     protected $fillable = [
         'pemesanan_id',
+        'voucher_id',
+        'user_voucher_id',
+        'kode_voucher',
+        'nominal_awal',
+        'nominal_diskon',
+        'voucher_dikembalikan_at',
         'dicatat_oleh',
         'jumlah',
         'metode',
@@ -46,6 +52,9 @@ class Pembayaran extends Model
     protected function casts(): array
     {
         return [
+            'nominal_awal' => 'integer',
+            'nominal_diskon' => 'integer',
+            'voucher_dikembalikan_at' => 'datetime',
             'jumlah' => 'integer',
             'dibayar_at' => 'datetime',
             'refund_jumlah' => 'integer',
@@ -56,6 +65,16 @@ class Pembayaran extends Model
     public function pemesanan(): BelongsTo
     {
         return $this->belongsTo(Pemesanan::class);
+    }
+
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class);
+    }
+
+    public function userVoucher(): BelongsTo
+    {
+        return $this->belongsTo(UserVoucher::class);
     }
 
     public function pencatat(): BelongsTo

@@ -34,39 +34,39 @@ class User extends Authenticatable
     public const SPESIALIS_DOKTER = [
         'Dokter Hewan Umum (General Practitioner)' => [
             'deskripsi' => 'Menangani pemeriksaan rutin, vaksinasi, obat cacing, dan keluhan kesehatan dasar.',
-            'keywords'  => ['umum', 'vaksin', 'vitamin', 'konsultasi', 'pengobatan'],
+            'keywords' => ['umum', 'vaksin', 'vitamin', 'konsultasi', 'pengobatan'],
         ],
         'Bedah (Veterinary Surgery)' => [
             'deskripsi' => 'Menangani operasi jaringan lunak (sterilisasi/kastrasi, tumor) maupun ortopedi (patah tulang).',
-            'keywords'  => ['steril', 'bedah', 'operasi'],
+            'keywords' => ['steril', 'bedah', 'operasi'],
         ],
         'Penyakit Dalam (Internal Medicine)' => [
             'deskripsi' => 'Fokus pada gangguan organ dalam seperti jantung, ginjal, hati, pencernaan, dan endokrin (misalnya diabetes pada hewan).',
-            'keywords'  => ['pengobatan', 'pemeriksaan', 'konsultasi'],
+            'keywords' => ['pengobatan', 'pemeriksaan', 'konsultasi'],
         ],
         'Dermatologi (Veterinary Dermatology)' => [
             'deskripsi' => 'Menangani masalah kulit, bulu, alergi, jamur (ringworm), kutu, dan infeksi telinga.',
-            'keywords'  => ['pengobatan', 'pemeriksaan', 'konsultasi'],
+            'keywords' => ['pengobatan', 'pemeriksaan', 'konsultasi'],
         ],
         'Gigi dan Mulut (Veterinary Dentistry)' => [
             'deskripsi' => 'Fokus pada pembersihan karang gigi (scaling), pencabutan gigi, dan infeksi rongga mulut.',
-            'keywords'  => ['gigi', 'pemeriksaan', 'pengobatan'],
+            'keywords' => ['gigi', 'pemeriksaan', 'pengobatan'],
         ],
         'Oftalmologi (Veterinary Ophthalmology)' => [
             'deskripsi' => 'Menangani gangguan mata seperti katarak, glaukoma, atau infeksi kornea.',
-            'keywords'  => ['mata', 'pemeriksaan', 'pengobatan'],
+            'keywords' => ['mata', 'pemeriksaan', 'pengobatan'],
         ],
         'Reproduksi & Kebidanan (Theriogenology)' => [
             'deskripsi' => 'Fokus pada kehamilan, proses melahirkan (caesar), dan kesuburan hewan.',
-            'keywords'  => ['steril', 'reproduksi', 'pemeriksaan', 'konsultasi'],
+            'keywords' => ['steril', 'reproduksi', 'pemeriksaan', 'konsultasi'],
         ],
         'Gawat Darurat & Perawatan Intensif (Emergency & Critical Care)' => [
             'deskripsi' => 'Menangani kasus kecelakaan, keracunan, atau kondisi kritis yang butuh penanganan cepat.',
-            'keywords'  => ['darurat', 'pengobatan', 'pemeriksaan'],
+            'keywords' => ['darurat', 'pengobatan', 'pemeriksaan'],
         ],
         'Radiologi & Pencitraan (Diagnostic Imaging)' => [
             'deskripsi' => 'Fokus pada pembacaan hasil USG, X-Ray (Rontgen), atau CT-Scan.',
-            'keywords'  => ['radiologi', 'usg', 'pemeriksaan', 'konsultasi'],
+            'keywords' => ['radiologi', 'usg', 'pemeriksaan', 'konsultasi'],
         ],
     ];
 
@@ -128,6 +128,11 @@ class User extends Authenticatable
         return $this->hasMany(Pemesanan::class, 'user_id');
     }
 
+    public function userVouchers(): HasMany
+    {
+        return $this->hasMany(UserVoucher::class, 'user_id');
+    }
+
     /**
      * Kirim notifikasi pengaturan ulang kata sandi dengan template KAWWAN.
      */
@@ -169,6 +174,7 @@ class User extends Authenticatable
     {
         if (! $this->hasRole('dokter')) {
             $this->layananDokter()->detach();
+
             return;
         }
 
@@ -185,6 +191,7 @@ class User extends Authenticatable
                         return true;
                     }
                 }
+
                 return false;
             })
             ->pluck('id')

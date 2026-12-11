@@ -3,31 +3,33 @@
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VerifikasiController;
 // Auth Controllers
+use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\Auth\ResetPasswordController;
 // Admin Controllers
+use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Dokter\JadwalController as DokterJadwalController;
-use App\Http\Controllers\Dokter\PemeriksaanController;
 // Pemilik Controllers
+use App\Http\Controllers\Dokter\PemeriksaanController;
 use App\Http\Controllers\Dokter\ProfilController;
 use App\Http\Controllers\Dokter\RiwayatController;
 use App\Http\Controllers\Kader\AntreanController;
-use App\Http\Controllers\Kader\ArtikelController;
-use App\Http\Controllers\Kader\JadwalController; // BARU
+use App\Http\Controllers\Kader\ArtikelController; // BARU
 // Dokter Controllers
+use App\Http\Controllers\Kader\JadwalController;
 use App\Http\Controllers\Kader\LayananController;
 use App\Http\Controllers\Kader\PembayaranController;
 use App\Http\Controllers\Kader\PemesananController;
-use App\Http\Controllers\LandingPageController;
 // Kader Controllers
+use App\Http\Controllers\LandingPageController;
 use App\Http\Controllers\Pemilik\DashboardController;
 use App\Http\Controllers\Pemilik\HewanController as PemilikHewanController;
 use App\Http\Controllers\Pemilik\JadwalController as PemilikJadwalController;
 use App\Http\Controllers\Pemilik\PemesananController as PemilikPemesananController;
 use App\Http\Controllers\Pemilik\ProfilController as PemilikProfilController;
 use App\Http\Controllers\Pemilik\RiwayatController as PemilikRiwayatController;
+use App\Http\Controllers\Pemilik\VoucherController as PemilikVoucherController;
 use Illuminate\Support\Facades\Route;
 
 // LANDING PAGE
@@ -77,10 +79,14 @@ Route::middleware(['auth', 'aktif', 'role:pemilik_hewan,pemilik'])
         // Pemesanan Antrean
         Route::get('/pemesanan', [PemilikPemesananController::class, 'index'])->name('pemesanan.index');
         Route::post('/pemesanan', [PemilikPemesananController::class, 'store'])->name('pemesanan.store');
+        Route::post('/pemesanan/{pemesanan}/cek-voucher', [PemilikPemesananController::class, 'cekVoucher'])->name('pemesanan.cek-voucher');
         Route::post('/pemesanan/{pemesanan}/pembayaran', [PemilikPemesananController::class, 'bayar'])->name('pemesanan.bayar');
         Route::patch('/pemesanan/{pemesanan}/batal', [PemilikPemesananController::class, 'batal'])->name('pemesanan.batal');
         Route::patch('/pemesanan/{pemesanan}/refund-rekening', [PemilikPemesananController::class, 'simpanRekeningRefund'])->name('pemesanan.refund-rekening');
         Route::get('/pemesanan/{pemesanan}/pembayaran/refund/cetak', [PemilikPemesananController::class, 'cetakRefund'])->name('pemesanan.refund.cetak');
+
+        Route::get('/voucher', [PemilikVoucherController::class, 'index'])->name('voucher.index');
+        Route::post('/voucher/redeem', [PemilikVoucherController::class, 'redeem'])->name('voucher.redeem');
 
         // Riwayat Pemeriksaan
         Route::get('/riwayat', [PemilikRiwayatController::class, 'index'])->name('riwayat.index');
@@ -137,6 +143,14 @@ Route::middleware(['auth', 'aktif', 'role:admin'])
         Route::prefix('pemesanan')->name('pemesanan.')->group(function () {
             Route::get('/', [App\Http\Controllers\Admin\PemesananController::class, 'index'])->name('index');
             Route::patch('/{pemesanan}/status', [App\Http\Controllers\Admin\PemesananController::class, 'updateStatus'])->name('status');
+        });
+
+        Route::prefix('voucher')->name('voucher.')->group(function () {
+            Route::get('/', [VoucherController::class, 'index'])->name('index');
+            Route::post('/', [VoucherController::class, 'store'])->name('store');
+            Route::put('/{voucher}', [VoucherController::class, 'update'])->name('update');
+            Route::patch('/{voucher}/status', [VoucherController::class, 'toggleStatus'])->name('status');
+            Route::delete('/{voucher}', [VoucherController::class, 'destroy'])->name('destroy');
         });
 
     });

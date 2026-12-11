@@ -8,6 +8,8 @@ use App\Models\Layanan;
 use App\Models\Pembayaran;
 use App\Models\Pemesanan;
 use App\Models\PemesananLayanan;
+use App\Services\VoucherService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +24,8 @@ class PemesananController extends Controller
         'dibatalkan',
         'tidak_hadir',
     ];
+
+    public function __construct(private VoucherService $voucherService) {}
 
     public function index(Request $request): View
     {
@@ -64,13 +68,15 @@ class PemesananController extends Controller
             ->withQueryString();
 
         $jadwalDipilih = $request->query('jadwal');
+        $daftarVoucherBayar = $this->voucherService->daftarOpsiModalPembayaran($user);
 
         return view('pemilik.pemesanan', compact(
             'daftarHewan',
             'jadwalTersedia',
             'daftarLayanan',
             'daftarPemesanan',
-            'jadwalDipilih'
+            'jadwalDipilih',
+            'daftarVoucherBayar'
         ));
     }
 
@@ -161,9 +167,68 @@ class PemesananController extends Controller
             ->with('success', 'Pemesanan antrean berhasil dibuat.');
     }
 
+    public function cekVoucher(Request $request, Pemesanan $pemesanan): JsonResponse
+    {
+        abort_unless($pemesanan->user_id === $request->user()->id, 403);
+
+        $data = $request->validate([
+            'metode' => ['nullable', 'string', 'max:50'],
+            'kode_voucher' => ['nullable', 'string', 'max:40'],
+            'user_voucher_id' => ['nullable', 'integer'],
+        ]);
+
+        $nominalAwal = (int) $pemesanan->pemesananLayanan()->sum('biaya');
+
+        try {
+            $hasil = $this->voucherService->validasiDanHitung(
+                $request->user(),
+                $pemesanan,
+                $data['metode'] ?? null,
+                $data['kode_voucher'] ?? null,
+                ! empty($data['user_voucher_id']) ? (int) $data['user_voucher_id'] : null,
+                false
+            );
+        } catch (RuntimeException $e) {
+            return response()->json([
+                'valid' => false,
+                'pesan' => $e->getMessage(),
+                'nominal_awal' => $nominalAwal,
+                'nominal_diskon' => 0,
+                'nominal_akhir' => $nominalAwal,
+            ], 422);
+        }
+
+        return response()->json([
+            'valid' => true,
+            'pesan' => $hasil['voucher']
+                ? "Voucher {$hasil['kode_voucher']} (-{$hasil['voucher']->diskon_persen}%) berhasil diterapkan."
+                : 'Tanpa voucher.',
+            'voucher_kode' => $hasil['kode_voucher'],
+            'voucher_nama' => $hasil['voucher']?->nama,
+            'diskon_persen' => $hasil['voucher']?->diskon_persen ?? 0,
+            'user_voucher_id' => $hasil['user_voucher']?->id,
+            'nominal_awal' => $hasil['nominal_awal'],
+            'nominal_diskon' => $hasil['nominal_diskon'],
+            'nominal_akhir' => $hasil['nominal_akhir'],
+        ]);
+    }
+
     public function bayar(Request $request, Pemesanan $pemesanan): RedirectResponse
     {
         abort_unless($pemesanan->user_id === $request->user()->id, 403);
+
+        if (in_array($pemesanan->status, ['dibatalkan', 'tidak_hadir', 'selesai'], true)) {
+            return back()->withErrors([
+                'pembayaran' => 'Pemesanan ini sudah tidak dapat dibayar.',
+            ]);
+        }
+
+        $pembayaranLama = $pemesanan->pembayaran;
+        if ($pembayaranLama && in_array($pembayaranLama->status, ['lunas', 'dikembalikan'], true)) {
+            return back()->withErrors([
+                'pembayaran' => 'Pembayaran untuk pemesanan ini sudah diproses.',
+            ]);
+        }
 
         $totalBiaya = (int) $pemesanan->pemesananLayanan()->sum('biaya');
         if ($totalBiaya <= 0) {
@@ -183,34 +248,70 @@ class PemesananController extends Controller
                 'transfer_mandiri',
                 'transfer_bni',
             ])],
-            'jumlah' => ['required', 'integer', 'min:0'],
+            'jumlah' => ['nullable', 'integer', 'min:0'],
+            'kode_voucher' => ['nullable', 'string', 'max:40'],
+            'user_voucher_id' => ['nullable', 'integer'],
             'bukti_pembayaran' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'metode.required' => 'Pilih metode pembayaran.',
             'metode.in' => 'Metode pembayaran tidak valid.',
-            'jumlah.required' => 'Nominal pembayaran wajib diisi.',
         ]);
 
-        $pembayaranLama = $pemesanan->pembayaran;
-        $pathBukti = $pembayaranLama?->bukti_pembayaran;
+        try {
+            DB::transaction(function () use ($request, $pemesanan, $pembayaranLama, $data) {
+                if ($pembayaranLama && $pembayaranLama->voucher_id && $pembayaranLama->voucher_dikembalikan_at === null) {
+                    $this->voucherService->kembalikanVoucher($pembayaranLama);
+                }
 
-        if ($request->hasFile('bukti_pembayaran')) {
-            if ($pathBukti) {
-                Storage::disk('public')->delete($pathBukti);
-            }
-            $pathBukti = $request->file('bukti_pembayaran')->store('bukti-pembayaran', 'public');
+                $hasil = $this->voucherService->validasiDanHitung(
+                    $request->user(),
+                    $pemesanan,
+                    $data['metode'],
+                    $data['kode_voucher'] ?? null,
+                    ! empty($data['user_voucher_id']) ? (int) $data['user_voucher_id'] : null,
+                    true
+                );
+
+                $usedUserVoucher = null;
+                if ($hasil['voucher']) {
+                    $usedUserVoucher = $this->voucherService->tandaiTerpakai(
+                        $hasil['voucher'],
+                        $hasil['user_voucher'],
+                        $pemesanan,
+                        $request->user()
+                    );
+                }
+
+                $pathBukti = $pembayaranLama?->bukti_pembayaran;
+                if ($request->hasFile('bukti_pembayaran')) {
+                    if ($pathBukti) {
+                        Storage::disk('public')->delete($pathBukti);
+                    }
+                    $pathBukti = $request->file('bukti_pembayaran')->store('bukti-pembayaran', 'public');
+                }
+
+                Pembayaran::updateOrCreate(
+                    ['pemesanan_id' => $pemesanan->id],
+                    [
+                        'voucher_id' => $hasil['voucher']?->id,
+                        'user_voucher_id' => $usedUserVoucher?->id,
+                        'kode_voucher' => $hasil['kode_voucher'],
+                        'nominal_awal' => $hasil['nominal_awal'],
+                        'nominal_diskon' => $hasil['nominal_diskon'],
+                        'voucher_dikembalikan_at' => null,
+                        'jumlah' => $hasil['nominal_akhir'],
+                        'metode' => $data['metode'],
+                        'bukti_pembayaran' => $pathBukti,
+                        'status' => 'menunggu_verifikasi',
+                        'catatan' => null,
+                    ]
+                );
+            });
+        } catch (RuntimeException $e) {
+            return back()
+                ->withInput()
+                ->withErrors(['pembayaran' => $e->getMessage()]);
         }
-
-        Pembayaran::updateOrCreate(
-            ['pemesanan_id' => $pemesanan->id],
-            [
-                'jumlah' => $data['jumlah'],
-                'metode' => $data['metode'],
-                'bukti_pembayaran' => $pathBukti,
-                'status' => 'menunggu_verifikasi',
-                'catatan' => null,
-            ]
-        );
 
         return redirect()
             ->route('pemilik.pemesanan.index')
@@ -248,6 +349,10 @@ class PemesananController extends Controller
                     'refund_atas_nama' => trim($data['refund_atas_nama']),
                     'refund_catatan' => $data['refund_catatan'] ?? null,
                 ]);
+
+                if ($pembayaran->voucher_id) {
+                    $this->voucherService->kembalikanVoucher($pembayaran);
+                }
 
                 $pemesanan->update(['status' => 'dibatalkan']);
             });

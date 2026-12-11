@@ -134,6 +134,16 @@
                     </strong>
                 </div>
 
+                @if ($pembayaran->nominal_diskon > 0)
+                    <div class="payment-info-item">
+                        <small>Harga Awal &amp; Diskon Voucher</small>
+                        <strong>
+                            Rp {{ number_format($pembayaran->nominal_awal ?? ($pembayaran->jumlah + $pembayaran->nominal_diskon), 0, ',', '.') }}
+                            ({{ $pembayaran->kode_voucher ?? 'VOUCHER' }}: -Rp {{ number_format($pembayaran->nominal_diskon, 0, ',', '.') }})
+                        </strong>
+                    </div>
+                @endif
+
                 <div class="payment-info-item">
                     <small>Metode Pembayaran</small>
                     <strong>

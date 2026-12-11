@@ -30,6 +30,7 @@ class DatabaseSeeder extends Seeder
             KaderSeeder::class,
             LayananSeeder::class,
             DokterSeeder::class,
+            VoucherSeeder::class,
         ]);
     }
 }

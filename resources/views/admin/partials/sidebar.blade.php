@@ -42,6 +42,11 @@
             <span>Pemesanan Antrean</span>
         </a>
 
+        <a href="{{ route('admin.voucher.index') }}" class="{{ request()->routeIs('admin.voucher.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-tags"></i>
+            <span>Kelola Voucher</span>
+        </a>
+
         <a href="{{ url('/') }}" target="_blank">
             <i class="fa-solid fa-arrow-up-right-from-square"></i>
             <span>Lihat Halaman Publik</span>

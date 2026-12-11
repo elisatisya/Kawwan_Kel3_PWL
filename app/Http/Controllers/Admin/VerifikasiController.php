@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\AccountStatusMail;
 use App\Models\User;
+use App\Services\VoucherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
-use App\Mail\AccountStatusMail;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\View\View;
 use Throwable;
 
 class VerifikasiController extends Controller
@@ -18,6 +19,8 @@ class VerifikasiController extends Controller
     /**
      * Tampilkan halaman pengelolaan verifikasi pengguna.
      */
+    public function __construct(private VoucherService $voucherService) {}
+
     public function index(Request $request): View
     {
         $statusFilter = $request->query('status', 'semua');
@@ -86,6 +89,8 @@ class VerifikasiController extends Controller
             'catatan_verifikasi' => $catatan,
         ]);
 
+        $this->voucherService->berikanVoucherPenggunaBaru($user);
+
         if (empty($user->email)) {
             return back()->with(
                 'warning',
@@ -111,6 +116,7 @@ class VerifikasiController extends Controller
             );
         }
     }
+
     /**
      * Tolak verifikasi akun pengguna.
      */
@@ -187,8 +193,11 @@ class VerifikasiController extends Controller
                 'catatan_verifikasi' => 'Verifikasi massal disetujui oleh Administrator.',
             ]);
 
+            $this->voucherService->berikanVoucherPenggunaBaru($user);
+
             if (empty($user->email)) {
                 $failedCount++;
+
                 continue;
             }
 
@@ -209,6 +218,7 @@ class VerifikasiController extends Controller
             "Sebanyak {$users->count()} akun diproses. Email berhasil dikirim ke {$sentCount} pengguna dan gagal dikirim ke {$failedCount} pengguna."
         );
     }
+
     /**
      * Ambil data detail pengguna (untuk modal popup detail).
      */

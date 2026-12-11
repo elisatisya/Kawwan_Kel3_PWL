@@ -1449,13 +1449,22 @@ function openBayarModal(triggerBtn) {
     const formattedRp = 'Rp ' + jumlah.toLocaleString('id-ID');
 
     form.action = triggerBtn.dataset.action || '';
+    modal.dataset.cekVoucherUrl = triggerBtn.dataset.cekVoucherUrl || '';
+    modal.dataset.baseJumlah = String(jumlah);
+
     document.getElementById('payModalJumlahInput').value = String(jumlah);
     document.getElementById('payModalHewan').textContent = triggerBtn.dataset.hewan || '-';
     document.getElementById('payModalJadwal').textContent = triggerBtn.dataset.jadwal || '-';
     document.getElementById('payModalLayanan').textContent = triggerBtn.dataset.layanan || '-';
     document.getElementById('payModalTotal').textContent = formattedRp;
 
-    // Reset state form setiap kali modal dibuka
+    const subtotalEl = document.getElementById('payModalSubtotal');
+    const breakdownEl = document.getElementById('payModalBreakdown');
+    if (subtotalEl) subtotalEl.textContent = formattedRp;
+    if (breakdownEl) breakdownEl.hidden = true;
+
+    clearVoucherBayar();
+
     const metodeSelect = document.getElementById('payModalMetode');
     if (metodeSelect) metodeSelect.value = '';
     updateModalPayInfo('');
@@ -1473,6 +1482,190 @@ function openBayarModal(triggerBtn) {
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+}
+
+function getBayarVoucherList() {
+    const modal = document.getElementById('modalBayar');
+    if (!modal) return [];
+    try {
+        const parsed = JSON.parse(modal.dataset.vouchers || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function renderVoucherChipsBayar(selectedMetode = '') {
+    const wrap = document.getElementById('payVoucherChips');
+    if (!wrap) return;
+
+    const list = getBayarVoucherList();
+    if (!list.length) {
+        wrap.hidden = true;
+        wrap.innerHTML = '';
+        return;
+    }
+
+    const activeUserVoucherId = document.getElementById('payModalUserVoucherId')?.value || '';
+    const activeKode = (document.getElementById('payModalKodeVoucherHidden')?.value || '').toUpperCase();
+
+    wrap.hidden = false;
+    wrap.innerHTML = '';
+
+    list.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pay-voucher-chip';
+
+        const syaratMetode = Array.isArray(item.syarat_metode_pembayaran) ? item.syarat_metode_pembayaran : [];
+        const isMethodSpecific = syaratMetode.length > 0;
+        const isEligibleMethod = !isMethodSpecific || (selectedMetode && syaratMetode.includes(selectedMetode));
+
+        const isActive = (item.user_voucher_id && String(item.user_voucher_id) === activeUserVoucherId)
+            || (!item.user_voucher_id && item.kode && item.kode.toUpperCase() === activeKode);
+
+        if (isActive) {
+            btn.classList.add('is-active');
+        }
+        if (isMethodSpecific && selectedMetode && !isEligibleMethod) {
+            btn.classList.add('is-ineligible');
+        }
+
+        const labelBank = Array.isArray(item.metode_labels) && item.metode_labels.length
+            ? ` · ${item.metode_labels.join(', ')}`
+            : '';
+
+        btn.innerHTML = `<strong>${escapeHtmlSimple(item.kode)}</strong> <span>-${item.diskon_persen}%${escapeHtmlSimple(labelBank)}</span>`;
+        btn.addEventListener('click', () => {
+            const inputKode = document.getElementById('payModalKodeVoucherInput');
+            if (inputKode) inputKode.value = item.kode || '';
+            cekVoucherBayar(item.user_voucher_id || null, item.kode || '');
+        });
+
+        wrap.appendChild(btn);
+    });
+}
+
+function escapeHtmlSimple(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function showVoucherFeedback(message, isSuccess) {
+    const el = document.getElementById('payVoucherFeedback');
+    if (!el) return;
+    if (!message) {
+        el.hidden = true;
+        el.textContent = '';
+        el.className = 'pay-voucher-feedback';
+        return;
+    }
+    el.hidden = false;
+    el.textContent = message;
+    el.className = 'pay-voucher-feedback ' + (isSuccess ? 'is-success' : 'is-error');
+}
+
+function clearVoucherBayar(preserveInput = false, feedbackMsg = '', isSuccess = false) {
+    const modal = document.getElementById('modalBayar');
+    const baseJumlah = parseInt(modal?.dataset?.baseJumlah || '0', 10);
+    const formattedRp = 'Rp ' + baseJumlah.toLocaleString('id-ID');
+
+    const uvInput = document.getElementById('payModalUserVoucherId');
+    const kodeHidden = document.getElementById('payModalKodeVoucherHidden');
+    const kodeInput = document.getElementById('payModalKodeVoucherInput');
+    const clearBtn = document.getElementById('payClearVoucherBtn');
+    const jumlahInput = document.getElementById('payModalJumlahInput');
+    const totalEl = document.getElementById('payModalTotal');
+    const breakdownEl = document.getElementById('payModalBreakdown');
+
+    if (uvInput) uvInput.value = '';
+    if (kodeHidden) kodeHidden.value = '';
+    if (!preserveInput && kodeInput) kodeInput.value = '';
+    if (clearBtn) clearBtn.hidden = true;
+    if (jumlahInput) jumlahInput.value = String(baseJumlah);
+    if (totalEl) totalEl.textContent = formattedRp;
+    if (breakdownEl) breakdownEl.hidden = true;
+
+    const metode = document.getElementById('payModalMetode')?.value || '';
+    renderVoucherChipsBayar(metode);
+    showVoucherFeedback(feedbackMsg, isSuccess);
+}
+
+function applyKodeVoucherBayar() {
+    const kode = (document.getElementById('payModalKodeVoucherInput')?.value || '').trim().toUpperCase();
+    if (!kode) {
+        clearVoucherBayar(false, 'Masukkan kode voucher terlebih dahulu.', false);
+        return;
+    }
+    cekVoucherBayar(null, kode);
+}
+
+async function cekVoucherBayar(userVoucherId = null, kodeVoucher = '') {
+    const modal = document.getElementById('modalBayar');
+    const form = document.getElementById('modalBayarForm');
+    const cekUrl = modal?.dataset?.cekVoucherUrl || '';
+    if (!modal || !form || !cekUrl) return;
+
+    const metode = document.getElementById('payModalMetode')?.value || '';
+    const token = form.querySelector('input[name="_token"]')?.value || '';
+
+    try {
+        const res = await fetch(cekUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': token,
+            },
+            body: JSON.stringify({
+                metode: metode,
+                kode_voucher: kodeVoucher,
+                user_voucher_id: userVoucherId,
+            }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || !data.valid) {
+            clearVoucherBayar(true, data.pesan || 'Voucher tidak dapat diterapkan.', false);
+            return;
+        }
+
+        const uvInput = document.getElementById('payModalUserVoucherId');
+        const kodeHidden = document.getElementById('payModalKodeVoucherHidden');
+        const kodeInput = document.getElementById('payModalKodeVoucherInput');
+        const clearBtn = document.getElementById('payClearVoucherBtn');
+        const jumlahInput = document.getElementById('payModalJumlahInput');
+        const totalEl = document.getElementById('payModalTotal');
+        const breakdownEl = document.getElementById('payModalBreakdown');
+        const subtotalEl = document.getElementById('payModalSubtotal');
+        const diskonEl = document.getElementById('payModalDiskonText');
+
+        if (uvInput) uvInput.value = data.user_voucher_id ? String(data.user_voucher_id) : '';
+        if (kodeHidden) kodeHidden.value = data.voucher_kode || '';
+        if (kodeInput && data.voucher_kode) kodeInput.value = data.voucher_kode;
+        if (clearBtn) clearBtn.hidden = false;
+        if (jumlahInput) jumlahInput.value = String(data.nominal_akhir ?? 0);
+        if (totalEl) totalEl.textContent = 'Rp ' + Number(data.nominal_akhir ?? 0).toLocaleString('id-ID');
+
+        if (breakdownEl && subtotalEl && diskonEl) {
+            if (Number(data.nominal_diskon ?? 0) > 0) {
+                breakdownEl.hidden = false;
+                subtotalEl.textContent = 'Rp ' + Number(data.nominal_awal ?? 0).toLocaleString('id-ID');
+                diskonEl.textContent = '-Rp ' + Number(data.nominal_diskon ?? 0).toLocaleString('id-ID');
+            } else {
+                breakdownEl.hidden = true;
+            }
+        }
+
+        renderVoucherChipsBayar(metode);
+        showVoucherFeedback(data.pesan || 'Voucher berhasil diterapkan.', true);
+    } catch {
+        clearVoucherBayar(true, 'Gagal memeriksa kode voucher. Coba lagi.', false);
+    }
 }
 
 function closeBayarModal() {
@@ -1493,6 +1686,14 @@ function updateModalPayInfo(val) {
     const copyBtn = document.getElementById('payCopyBtn');
 
     if (!infoPanel) return;
+
+    renderVoucherChipsBayar(val);
+
+    const activeUv = document.getElementById('payModalUserVoucherId')?.value || '';
+    const activeKode = document.getElementById('payModalKodeVoucherHidden')?.value || '';
+    if (activeUv || activeKode) {
+        cekVoucherBayar(activeUv ? parseInt(activeUv, 10) : null, activeKode);
+    }
 
     const info = KAWWAN_PAYMENT_INFO[val];
     if (!val || !info) {
@@ -1540,6 +1741,8 @@ window.openBayarModal = openBayarModal;
 window.closeBayarModal = closeBayarModal;
 window.updateModalPayInfo = updateModalPayInfo;
 window.copyRekeningNo = copyRekeningNo;
+window.applyKodeVoucherBayar = applyKodeVoucherBayar;
+window.clearVoucherBayar = clearVoucherBayar;
 
 function bindProofPreview(inputEl, fileNameId, previewId) {
     const file = inputEl.files?.[0];
@@ -1661,6 +1864,18 @@ function openKaderDetailModal(triggerBtn) {
         document.getElementById('kdPayJumlah').textContent = pay.jumlah || '-';
         document.getElementById('kdPayMetode').textContent = pay.metode || '-';
         document.getElementById('kdPayWaktu').textContent = pay.dibayar_at || '-';
+
+        const kdPayVoucherWrap = document.getElementById('kdPayVoucherWrap');
+        const kdPayVoucher = document.getElementById('kdPayVoucher');
+        if (kdPayVoucherWrap && kdPayVoucher) {
+            if (pay.voucher_info) {
+                kdPayVoucherWrap.hidden = false;
+                kdPayVoucher.textContent = pay.voucher_info;
+            } else {
+                kdPayVoucherWrap.hidden = true;
+                kdPayVoucher.textContent = '-';
+            }
+        }
 
         if (pay.bukti_url) {
             proofWrap.hidden = false;
@@ -2460,6 +2675,7 @@ function openDetailPemesananPemilikModal(triggerBtn) {
         if (data.bisa_bayar) {
             bayarBtn.hidden = false;
             bayarBtn.dataset.action = data.bayar_url || '';
+            bayarBtn.dataset.cekVoucherUrl = data.cek_voucher_url || '';
             bayarBtn.dataset.jumlah = String(data.total_biaya ?? 0);
             bayarBtn.dataset.hewan = data.hewan || '-';
             bayarBtn.dataset.jadwal = data.jadwal || '-';
