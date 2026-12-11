@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Dokter;
 use App\Http\Controllers\Controller;
 use App\Models\Antrean;
 use App\Models\Pemeriksaan;
+use App\Services\VoucherService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PemeriksaanController extends Controller
 {
+    public function __construct(private VoucherService $voucherService) {}
+
     // Antrean pasien milik dokter yang login (default: hari ini), bisa difilter status dan dicari
     public function index(Request $request)
     {
@@ -143,6 +146,13 @@ class PemeriksaanController extends Controller
             $pemesanan->update([
                 'status' => $masihAda ? 'sedang_dilayani' : 'selesai',
             ]);
+
+            if (! $masihAda) {
+                $pemesanan->loadMissing('user');
+                if ($pemesanan->user) {
+                    $this->voucherService->cekDanBerikanVoucherLoyalitas($pemesanan->user, $pemesanan);
+                }
+            }
         });
 
         return redirect()->route('dokter.pemeriksaan.index')

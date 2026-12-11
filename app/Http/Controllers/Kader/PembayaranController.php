@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Antrean;
 use App\Models\Pembayaran;
 use App\Models\Pemesanan;
+use App\Services\VoucherService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
 
 class PembayaranController extends Controller
 {
+    public function __construct(private VoucherService $voucherService) {}
+
     /**
      * Menampilkan detail pembayaran dan bukti transfer/QRIS.
      */
@@ -94,6 +97,13 @@ class PembayaranController extends Controller
                 'catatan' => null,
             ]);
 
+            if ($pemesanan->status === 'selesai') {
+                $pemesanan->loadMissing('user');
+                if ($pemesanan->user) {
+                    $this->voucherService->cekDanBerikanVoucherLoyalitas($pemesanan->user, $pemesanan);
+                }
+            }
+
             // Buat satu antrean untuk setiap dokter.
             foreach ($dokterIds as $dokterId) {
 
@@ -165,12 +175,18 @@ class PembayaranController extends Controller
             ]);
         }
 
-        $pembayaran->update([
-            'status' => 'ditolak',
-            'dicatat_oleh' => $request->user()->id,
-            'dibayar_at' => null,
-            'catatan' => $data['catatan'],
-        ]);
+        DB::transaction(function () use ($request, $pembayaran, $data) {
+            $pembayaran->update([
+                'status' => 'ditolak',
+                'dicatat_oleh' => $request->user()->id,
+                'dibayar_at' => null,
+                'catatan' => $data['catatan'],
+            ]);
+
+            if ($pembayaran->voucher_id) {
+                $this->voucherService->kembalikanVoucher($pembayaran);
+            }
+        });
 
         return redirect()
             ->route('kader.pemesanan.index')

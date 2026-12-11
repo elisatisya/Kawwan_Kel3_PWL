@@ -9,6 +9,7 @@ use App\Models\JadwalPelayanan;
 use App\Models\Pembayaran;
 use App\Models\Pemesanan;
 use App\Models\User;
+use App\Services\VoucherService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,8 @@ use RuntimeException;
 
 class PemesananController extends Controller
 {
+    public function __construct(private VoucherService $voucherService) {}
+
     /**
      * Label status pemesanan.
      */
@@ -307,6 +310,8 @@ class PemesananController extends Controller
         // Auto-generate antrean saat kader mengkonfirmasi kehadiran pemilik
         if ($statusBaru === 'dikonfirmasi') {
             $this->buatAntreanOtomatis($pemesanan);
+        } elseif ($statusBaru === 'dibatalkan' && $pemesanan->pembayaran) {
+            $this->voucherService->kembalikanVoucher($pemesanan->pembayaran);
         }
 
         $sudahBayar = $pemesanan->pembayaran && $pemesanan->pembayaran->status !== 'dikembalikan';

@@ -236,6 +236,9 @@
                                             'status' => $bayar->status,
                                             'jumlah' => 'Rp ' . number_format($bayar->jumlah, 0, ',', '.'),
                                             'jumlah_angka' => $bayar->jumlah,
+                                            'voucher_info' => $bayar->nominal_diskon > 0
+                                                ? ($bayar->kode_voucher ?: 'VOUCHER') . ' (Harga Awal Rp ' . number_format($bayar->nominal_awal ?? ($bayar->jumlah + $bayar->nominal_diskon), 0, ',', '.') . ' · Diskon -Rp ' . number_format($bayar->nominal_diskon, 0, ',', '.') . ')'
+                                                : null,
                                             'metode' => $metodeLabel,
                                             'dibayar_at' => $bayar->dibayar_at
                                                 ? $bayar->dibayar_at->setTimezone('Asia/Jakarta')->format('d M Y H:i') . ' WIB'
@@ -350,6 +353,11 @@
                                                     Rp {{ number_format($bayar->jumlah, 0, ',', '.') }}
                                                     · {{ $metodeLabel }}
                                                 </span>
+                                                @if ($bayar->nominal_diskon > 0)
+                                                    <span class="booking-sub-text" style="color: #059669; font-weight: 600;">
+                                                        Voucher {{ $bayar->kode_voucher }} (-Rp {{ number_format($bayar->nominal_diskon, 0, ',', '.') }})
+                                                    </span>
+                                                @endif
                                             @else
                                                 @if ($isGratis)
                                                     <span class="booking-payment-label booking-paid">
@@ -463,6 +471,10 @@
                         <div class="kader-detail-item">
                             <small>Nominal</small>
                             <strong id="kdPayJumlah">-</strong>
+                        </div>
+                        <div class="kader-detail-item" id="kdPayVoucherWrap" hidden>
+                            <small>Voucher &amp; Potongan</small>
+                            <strong id="kdPayVoucher">-</strong>
                         </div>
                         <div class="kader-detail-item">
                             <small>Metode</small>

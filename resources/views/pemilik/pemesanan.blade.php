@@ -406,6 +406,11 @@
                                                 default            => strtoupper($bayar->metode),
                                             } }})
                                         </div>
+                                        @if ($bayar->nominal_diskon > 0)
+                                            <div class="pemilik-text-muted" style="color: #059669; font-weight: 600;">
+                                                Voucher {{ $bayar->kode_voucher }} (-Rp {{ number_format($bayar->nominal_diskon, 0, ',', '.') }})
+                                            </div>
+                                        @endif
                                     @else
                                         @if ($totalBiaya <= 0)
                                             <span class="pemilik-badge is-tersedia">Gratis</span>
@@ -434,7 +439,12 @@
                                             'dokter' => $p->jadwalPelayanan?->dokter?->name ?? 'Dokter Puskeswan',
                                             'layanan' => $layananLabel,
                                             'total_biaya' => $totalBiaya > 0 ? $totalBiaya : 0,
-                                            'total_label' => $isGratis ? 'Gratis (Rp 0)' : 'Rp ' . number_format($totalBiaya, 0, ',', '.'),
+                                            'total_label' => $isGratis
+                                                ? 'Gratis (Rp 0)'
+                                                : ($bayar && $bayar->nominal_diskon > 0
+                                                    ? 'Rp ' . number_format($bayar->jumlah, 0, ',', '.') . ' (Hemat Rp ' . number_format($bayar->nominal_diskon, 0, ',', '.') . ' · ' . $bayar->kode_voucher . ')'
+                                                    : 'Rp ' . number_format($totalBiaya, 0, ',', '.')),
+                                            'cek_voucher_url' => route('pemilik.pemesanan.cek-voucher', $p),
                                             'antrean' => $antreanList->isNotEmpty() ? $antreanList->pluck('nomor_antrean')->join(', ') : 'Menunggu verifikasi',
                                             'status' => $p->status,
                                             'status_label' => ucfirst(str_replace('_', ' ', $p->status)),
@@ -654,14 +664,18 @@
         </div>
     </div>
 
-    {{-- Modal Popup Pembayaran Online --}}
-    <div id="modalBayar" class="pemilik-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div id="modalBayar"
+         class="pemilik-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-hidden="true"
+         data-vouchers='@json($daftarVoucherBayar)'>
         <div class="pemilik-modal-overlay" onclick="closeBayarModal()"></div>
         <div class="pemilik-modal-dialog pay-modal-dialog">
             <div class="pemilik-modal-head">
                 <div>
                     <h2>Pembayaran <span>Online</span></h2>
-                    <p>Pilih metode pembayaran lalu unggah bukti transfer atau scan QRIS.</p>
+                    <p>Pilih metode pembayaran, gunakan voucher jika ada, lalu unggah bukti transfer atau scan QRIS.</p>
                 </div>
                 <button type="button" class="pemilik-modal-close" onclick="closeBayarModal()" aria-label="Tutup">&times;</button>
             </div>
@@ -673,6 +687,10 @@
                     <small id="payModalLayanan">-</small>
                 </div>
                 <div class="pay-summary-total">
+                    <div class="pay-summary-breakdown" id="payModalBreakdown" hidden>
+                        <span id="payModalSubtotal">Rp 0</span>
+                        <small id="payModalDiskonText">-Rp 0</small>
+                    </div>
                     <span>Total Bayar</span>
                     <strong id="payModalTotal">Rp 0</strong>
                 </div>
@@ -685,6 +703,8 @@
                   class="pemilik-simple-form">
                 @csrf
                 <input type="hidden" name="jumlah" id="payModalJumlahInput" value="0">
+                <input type="hidden" name="user_voucher_id" id="payModalUserVoucherId" value="">
+                <input type="hidden" name="kode_voucher" id="payModalKodeVoucherHidden" value="">
 
                 <div class="pemilik-form-group">
                     <label for="payModalMetode">Metode Pembayaran *</label>
@@ -762,7 +782,25 @@
                     </div>
                 </div>
 
-                {{-- Upload Bukti Pembayaran --}}
+                <div class="pemilik-form-group pay-voucher-box">
+                    <label for="payModalKodeVoucherInput">Voucher / Kode Redeem (Opsional)</label>
+                    <div id="payVoucherChips" class="pay-voucher-chips" hidden></div>
+                    <div class="pay-voucher-input-row">
+                        <input type="text"
+                               id="payModalKodeVoucherInput"
+                               maxlength="40"
+                               placeholder="Masukkan kode voucher (misal: BARU20, BANK10)"
+                               style="text-transform: uppercase;">
+                        <button type="button" class="pay-copy-btn" id="payApplyVoucherBtn" onclick="applyKodeVoucherBayar()">
+                            <span>Terapkan</span>
+                        </button>
+                        <button type="button" class="pay-voucher-clear-btn" id="payClearVoucherBtn" onclick="clearVoucherBayar()" hidden>
+                            <span>Lepas</span>
+                        </button>
+                    </div>
+                    <div id="payVoucherFeedback" class="pay-voucher-feedback" hidden></div>
+                </div>
+
                 <div class="pemilik-form-group">
                     <label for="payModalBukti">Bukti Pembayaran *</label>
                     <label for="payModalBukti" class="pay-upload-dropzone" id="payUploadDropzone">
