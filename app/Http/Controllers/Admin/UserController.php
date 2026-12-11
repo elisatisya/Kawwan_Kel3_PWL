@@ -109,7 +109,7 @@ class UserController extends Controller
             'nomor_telepon' => trim($validated['nomor_telepon']),
             'alamat' => ! empty($validated['alamat']) ? trim($validated['alamat']) : null,
             'role' => $validated['role'],
-            'spesialis' => $validated['role'] === User::ROLE_DOKTER ? ($validated['spesialis'] ?: null) : null,
+            'spesialis' => $validated['role'] === User::ROLE_DOKTER ? ($validated['spesialis'] ?? null) : null,
             'status' => User::STATUS_AKTIF, // Akun yang dibuat oleh admin langsung berstatus aktif & terverifikasi
             'verified_at' => now(),
             'verified_by' => Auth::id(),
@@ -181,7 +181,7 @@ class UserController extends Controller
         }
 
         $isDokter = in_array($targetRole, [User::ROLE_DOKTER, 'dokter'], true);
-        $updateData['spesialis'] = $isDokter ? ($validated['spesialis'] ?: null) : null;
+        $updateData['spesialis'] = $isDokter ? (! empty($validated['spesialis']) ? $validated['spesialis'] : null) : null;
 
         if (! empty($validated['password'])) {
             $updateData['password'] = Hash::make($validated['password']);

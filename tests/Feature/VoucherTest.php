@@ -214,11 +214,15 @@ class VoucherTest extends TestCase
             'aktif' => true,
         ]);
 
+        [$pemesananAwal] = $this->buatPemesananDenganLayanan($pemilik, 75000, 10, $dokter);
+
         $this->actingAs($pemilik)
-            ->post(route('pemilik.voucher.redeem'), [
+            ->postJson(route('pemilik.pemesanan.cek-voucher', $pemesananAwal), [
+                'metode' => 'qris',
                 'kode_voucher' => 'LOYAL20',
             ])
-            ->assertSessionHasErrors('kode_voucher');
+            ->assertStatus(422)
+            ->assertJson(['valid' => false]);
 
         for ($i = 1; $i <= 2; $i++) {
             $this->selesaikanTransaksiLayanan($pemilik, $dokter, 75000, $i);
@@ -347,20 +351,16 @@ class VoucherTest extends TestCase
             'aktif' => true,
         ]);
 
-        $this->actingAs($pemilik)
-            ->post(route('pemilik.voucher.redeem'), ['kode_voucher' => 'BARU20'])
-            ->assertRedirect(route('pemilik.voucher.index'));
-
-        $userVoucher = UserVoucher::where('user_id', $pemilik->id)->firstOrFail();
-
         [$pemesanan] = $this->buatPemesananDenganLayanan($pemilik, 100000);
 
         $this->actingAs($pemilik)
             ->post(route('pemilik.pemesanan.bayar', $pemesanan), [
                 'metode' => 'transfer_bca',
-                'user_voucher_id' => $userVoucher->id,
+                'kode_voucher' => 'BARU20',
             ])
             ->assertRedirect(route('pemilik.pemesanan.index'));
+
+        $userVoucher = UserVoucher::where('user_id', $pemilik->id)->firstOrFail();
 
         $this->assertSame(UserVoucher::STATUS_TERPAKAI, $userVoucher->fresh()->status);
         $this->assertSame(1, $voucherBaru->fresh()->terpakai);
@@ -422,33 +422,46 @@ class VoucherTest extends TestCase
         $this->assertSame(0, $voucherBaru->fresh()->terpakai);
     }
 
-    public function test_pemilik_voucher_page_renders_with_wallet_and_loyalty_progress(): void
+    public function test_pemilik_voucher_page_is_removed_and_default_vouchers_appear_in_payment_modal(): void
     {
+        $this->seed(\Database\Seeders\VoucherSeeder::class);
+
         $pemilik = User::factory()->create([
             'role' => User::ROLE_PEMILIK,
             'status' => User::STATUS_AKTIF,
         ]);
 
-        Voucher::create([
-            'kode' => 'BANK10',
-            'nama' => 'Promo BCA BNI',
-            'tipe' => Voucher::TIPE_METODE_PEMBAYARAN,
-            'diskon_persen' => 10,
-            'syarat_metode_pembayaran' => ['transfer_bca', 'transfer_bni'],
-            'aktif' => true,
-        ]);
-
         $this->actingAs($pemilik)
-            ->get(route('pemilik.voucher.index'))
-            ->assertOk()
-            ->assertSee('Voucher & Promo Saya')
-            ->assertSee('BANK10')
-            ->assertSee('0 / 3 transaksi');
+            ->get('/pemilik/voucher')
+            ->assertNotFound();
 
         $this->actingAs($pemilik)
             ->get(route('pemilik.dashboard'))
             ->assertOk()
-            ->assertSee('Voucher Saya: 0 Tersedia');
+            ->assertDontSee('Voucher &amp; Promo', false);
+
+        [$pemesanan] = $this->buatPemesananDenganLayanan($pemilik, 100000);
+
+        $this->actingAs($pemilik)
+            ->get(route('pemilik.pemesanan.index'))
+            ->assertOk()
+            ->assertSee('BARU20')
+            ->assertSee('BRI20');
+
+        $this->actingAs($pemilik)
+            ->postJson(route('pemilik.pemesanan.cek-voucher', $pemesanan), [
+                'metode' => 'transfer_bri',
+                'kode_voucher' => 'BRI20',
+            ])
+            ->assertOk()
+            ->assertJson([
+                'valid' => true,
+                'voucher_kode' => 'BRI20',
+                'diskon_persen' => 20,
+                'nominal_awal' => 100000,
+                'nominal_diskon' => 20000,
+                'nominal_akhir' => 80000,
+            ]);
     }
 
     public function test_voucher_cannot_be_deleted_once_used_and_free_booking_rejects_voucher(): void
@@ -496,6 +509,94 @@ class VoucherTest extends TestCase
             ->assertSessionHas('error');
 
         $this->assertDatabaseHas('vouchers', ['id' => $voucherBank->id]);
+    }
+
+    public function test_admin_can_configure_per_user_usage_limit_for_vouchers(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'status' => User::STATUS_AKTIF,
+        ]);
+
+        $kader = User::factory()->create([
+            'role' => User::ROLE_KADER,
+            'status' => User::STATUS_AKTIF,
+        ]);
+
+        $pemilikA = User::factory()->create([
+            'role' => User::ROLE_PEMILIK,
+            'status' => User::STATUS_AKTIF,
+        ]);
+
+        $pemilikB = User::factory()->create([
+            'role' => User::ROLE_PEMILIK,
+            'status' => User::STATUS_AKTIF,
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.voucher.store'), [
+                'kode' => 'HEMAT3X',
+                'nama' => 'Promo Umum Maks 3x Per Akun',
+                'tipe' => Voucher::TIPE_UMUM,
+                'diskon_persen' => 15,
+                'maksimal_pakai_per_user' => 3,
+                'aktif' => '1',
+            ])
+            ->assertRedirect(route('admin.voucher.index'));
+
+        $voucher = Voucher::where('kode', 'HEMAT3X')->firstOrFail();
+        $this->assertSame(3, $voucher->maksimal_pakai_per_user);
+
+        for ($i = 1; $i <= 3; $i++) {
+            [$pemesanan] = $this->buatPemesananDenganLayanan($pemilikA, 100000, $i);
+            $this->actingAs($pemilikA)
+                ->post(route('pemilik.pemesanan.bayar', $pemesanan), [
+                    'metode' => 'qris',
+                    'kode_voucher' => 'HEMAT3X',
+                ])
+                ->assertRedirect(route('pemilik.pemesanan.index'));
+        }
+
+        [$pemesananKeempat] = $this->buatPemesananDenganLayanan($pemilikA, 100000, 4);
+
+        $this->actingAs($pemilikA)
+            ->postJson(route('pemilik.pemesanan.cek-voucher', $pemesananKeempat), [
+                'metode' => 'qris',
+                'kode_voucher' => 'HEMAT3X',
+            ])
+            ->assertStatus(422)
+            ->assertJson(['valid' => false]);
+
+        $this->actingAs($pemilikA)
+            ->post(route('pemilik.pemesanan.bayar', $pemesananKeempat), [
+                'metode' => 'qris',
+                'kode_voucher' => 'HEMAT3X',
+            ])
+            ->assertSessionHasErrors('pembayaran');
+
+        // Akun pemilik lain tetap bisa memakai jatah 3x miliknya.
+        [$pemesananB] = $this->buatPemesananDenganLayanan($pemilikB, 100000, 5);
+        $this->actingAs($pemilikB)
+            ->post(route('pemilik.pemesanan.bayar', $pemesananB), [
+                'metode' => 'qris',
+                'kode_voucher' => 'HEMAT3X',
+            ])
+            ->assertRedirect(route('pemilik.pemesanan.index'));
+
+        // Jika transaksi ke-3 pemilikA ditolak kader, jatah ke-3 kembali bisa dipakai.
+        $pemesananKetiga = Pemesanan::where('user_id', $pemilikA->id)->orderByDesc('id')->skip(1)->firstOrFail();
+        $this->actingAs($kader)
+            ->patch(route('kader.pembayaran.tolak', $pemesananKetiga), [
+                'catatan' => 'Bukti kurang jelas',
+            ])
+            ->assertRedirect(route('kader.pemesanan.index'));
+
+        $this->actingAs($pemilikA)
+            ->post(route('pemilik.pemesanan.bayar', $pemesananKeempat), [
+                'metode' => 'qris',
+                'kode_voucher' => 'HEMAT3X',
+            ])
+            ->assertRedirect(route('pemilik.pemesanan.index'));
     }
 
     private function buatPemesananDenganLayanan(User $pemilik, int $biaya, int $dayOffset = 1, ?User $dokter = null): array

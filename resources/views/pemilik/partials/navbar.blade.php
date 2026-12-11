@@ -24,10 +24,6 @@
             <i class="fa-solid fa-ticket"></i>
             <span>Pemesanan Antrean</span>
         </a>
-        <a href="{{ route('pemilik.voucher.index') }}" class="{{ request()->routeIs('pemilik.voucher.*') ? 'active' : '' }}">
-            <i class="fa-solid fa-tags"></i>
-            <span>Voucher &amp; Promo</span>
-        </a>
         <a href="{{ route('pemilik.riwayat.index') }}" class="{{ request()->routeIs('pemilik.riwayat.*') ? 'active' : '' }}">
             <i class="fa-solid fa-file-medical"></i>
             <span>Riwayat Pemeriksaan</span>

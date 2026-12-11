@@ -1531,12 +1531,25 @@ function renderVoucherChipsBayar(selectedMetode = '') {
             btn.classList.add('is-ineligible');
         }
 
-        const labelBank = Array.isArray(item.metode_labels) && item.metode_labels.length
-            ? ` · ${item.metode_labels.join(', ')}`
+        const labelSyarat = Array.isArray(item.metode_labels) && item.metode_labels.length
+            ? `Khusus ${item.metode_labels.join(', ')}`
+            : (item.tipe_label || 'Promo');
+        const sisaLabel = item.sisa_pakai_user !== null && item.sisa_pakai_user !== undefined
+            ? ` · Sisa ${item.sisa_pakai_user}x`
             : '';
 
-        btn.innerHTML = `<strong>${escapeHtmlSimple(item.kode)}</strong> <span>-${item.diskon_persen}%${escapeHtmlSimple(labelBank)}</span>`;
+        btn.title = `${item.nama || item.kode} (-${item.diskon_persen}% · ${labelSyarat}${sisaLabel})`;
+        btn.innerHTML = `<span class="pay-voucher-chip-top"><strong>${escapeHtmlSimple(item.kode)}</strong> <span class="pay-voucher-chip-disc">-${item.diskon_persen}%</span></span><small class="pay-voucher-chip-meta">${escapeHtmlSimple((item.nama || labelSyarat) + sisaLabel)}</small>`;
         btn.addEventListener('click', () => {
+            const metodeSelect = document.getElementById('payModalMetode');
+            if (isMethodSpecific && syaratMetode.length === 1 && metodeSelect && metodeSelect.value !== syaratMetode[0]) {
+                metodeSelect.value = syaratMetode[0];
+                const uvHidden = document.getElementById('payModalUserVoucherId');
+                const kodeHiddenEl = document.getElementById('payModalKodeVoucherHidden');
+                if (uvHidden) uvHidden.value = '';
+                if (kodeHiddenEl) kodeHiddenEl.value = '';
+                updateModalPayInfo(syaratMetode[0]);
+            }
             const inputKode = document.getElementById('payModalKodeVoucherInput');
             if (inputKode) inputKode.value = item.kode || '';
             cekVoucherBayar(item.user_voucher_id || null, item.kode || '');
@@ -1693,6 +1706,17 @@ function updateModalPayInfo(val) {
     const activeKode = document.getElementById('payModalKodeVoucherHidden')?.value || '';
     if (activeUv || activeKode) {
         cekVoucherBayar(activeUv ? parseInt(activeUv, 10) : null, activeKode);
+    } else if (val) {
+        const promoMetode = getBayarVoucherList().find((item) =>
+            item.tipe === 'metode_pembayaran'
+            && Array.isArray(item.syarat_metode_pembayaran)
+            && item.syarat_metode_pembayaran.includes(val)
+        );
+        if (promoMetode) {
+            const inputKode = document.getElementById('payModalKodeVoucherInput');
+            if (inputKode) inputKode.value = promoMetode.kode || '';
+            cekVoucherBayar(promoMetode.user_voucher_id || null, promoMetode.kode || '');
+        }
     }
 
     const info = KAWWAN_PAYMENT_INFO[val];

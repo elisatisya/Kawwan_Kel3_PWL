@@ -29,7 +29,6 @@ use App\Http\Controllers\Pemilik\JadwalController as PemilikJadwalController;
 use App\Http\Controllers\Pemilik\PemesananController as PemilikPemesananController;
 use App\Http\Controllers\Pemilik\ProfilController as PemilikProfilController;
 use App\Http\Controllers\Pemilik\RiwayatController as PemilikRiwayatController;
-use App\Http\Controllers\Pemilik\VoucherController as PemilikVoucherController;
 use Illuminate\Support\Facades\Route;
 
 // LANDING PAGE
@@ -84,9 +83,6 @@ Route::middleware(['auth', 'aktif', 'role:pemilik_hewan,pemilik'])
         Route::patch('/pemesanan/{pemesanan}/batal', [PemilikPemesananController::class, 'batal'])->name('pemesanan.batal');
         Route::patch('/pemesanan/{pemesanan}/refund-rekening', [PemilikPemesananController::class, 'simpanRekeningRefund'])->name('pemesanan.refund-rekening');
         Route::get('/pemesanan/{pemesanan}/pembayaran/refund/cetak', [PemilikPemesananController::class, 'cetakRefund'])->name('pemesanan.refund.cetak');
-
-        Route::get('/voucher', [PemilikVoucherController::class, 'index'])->name('voucher.index');
-        Route::post('/voucher/redeem', [PemilikVoucherController::class, 'redeem'])->name('voucher.redeem');
 
         // Riwayat Pemeriksaan
         Route::get('/riwayat', [PemilikRiwayatController::class, 'index'])->name('riwayat.index');

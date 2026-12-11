@@ -69,6 +69,7 @@ class PemesananController extends Controller
 
         $jadwalDipilih = $request->query('jadwal');
         $daftarVoucherBayar = $this->voucherService->daftarOpsiModalPembayaran($user);
+        $loyalitasRingkasan = $this->voucherService->ringkasanLoyalitas($user);
 
         return view('pemilik.pemesanan', compact(
             'daftarHewan',
@@ -76,7 +77,8 @@ class PemesananController extends Controller
             'daftarLayanan',
             'daftarPemesanan',
             'jadwalDipilih',
-            'daftarVoucherBayar'
+            'daftarVoucherBayar',
+            'loyalitasRingkasan'
         ));
     }
 

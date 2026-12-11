@@ -263,6 +263,12 @@
                 <h2>Daftar Pemesanan &amp; Antrean Saya</h2>
                 <p>Pantau nomor antrean, status pemeriksaan, dan konfirmasi pembayaran</p>
             </div>
+             @if (! empty($loyalitasRingkasan['voucher']))
+                <span class="pemilik-badge is-tersedia">
+                    Progres Voucher {{ $loyalitasRingkasan['voucher']->diskon_persen }}%:
+                    {{ $loyalitasRingkasan['progres'] }}/{{ $loyalitasRingkasan['target'] }} transaksi
+                </span>
+            @endif
         </div>
 
         @if ($daftarPemesanan->isEmpty())
@@ -783,13 +789,14 @@
                 </div>
 
                 <div class="pemilik-form-group pay-voucher-box">
-                    <label for="payModalKodeVoucherInput">Voucher / Kode Redeem (Opsional)</label>
+                    <label for="payModalKodeVoucherInput">Voucher / Promo Pembayaran (Opsional)</label>
+                    <small class="pay-voucher-hint">Pilih voucher yang tersedia di bawah atau ketik kode promo. Promo metode bank otomatis aktif saat bank terkait dipilih.</small>
                     <div id="payVoucherChips" class="pay-voucher-chips" hidden></div>
                     <div class="pay-voucher-input-row">
                         <input type="text"
                                id="payModalKodeVoucherInput"
                                maxlength="40"
-                               placeholder="Masukkan kode voucher (misal: BARU20, BANK10)"
+                               placeholder="Masukkan kode voucher (misal: BARU20, BRI20)"
                                style="text-transform: uppercase;">
                         <button type="button" class="pay-copy-btn" id="payApplyVoucherBtn" onclick="applyKodeVoucherBayar()">
                             <span>Terapkan</span>

@@ -49,10 +49,12 @@ class Voucher extends Model
         'berulang',
         'syarat_metode_pembayaran',
         'kuota',
+        'maksimal_pakai_per_user',
         'terpakai',
         'berlaku_mulai',
         'berlaku_sampai',
         'aktif',
+        'maksimal_pakai_per_user',
     ];
 
     protected function casts(): array
@@ -62,9 +64,11 @@ class Voucher extends Model
             'maksimal_diskon' => 'integer',
             'minimal_transaksi' => 'integer',
             'syarat_jumlah_transaksi' => 'integer',
+            'maksimal_pakai_per_user' => 'integer',
             'berulang' => 'boolean',
             'syarat_metode_pembayaran' => 'array',
             'kuota' => 'integer',
+            'maksimal_pakai_per_user' => 'integer',
             'terpakai' => 'integer',
             'berlaku_mulai' => 'datetime',
             'berlaku_sampai' => 'datetime',

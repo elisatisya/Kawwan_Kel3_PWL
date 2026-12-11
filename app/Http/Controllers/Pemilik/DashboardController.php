@@ -4,15 +4,11 @@ namespace App\Http\Controllers\Pemilik;
 
 use App\Http\Controllers\Controller;
 use App\Models\JadwalPelayanan;
-use App\Models\UserVoucher;
-use App\Services\VoucherService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __construct(private VoucherService $voucherService) {}
-
     public function index(): View
     {
         $user = Auth::user();
@@ -46,22 +42,13 @@ class DashboardController extends Controller
             'jadwal_tersedia' => JadwalPelayanan::where('status', 'tersedia')->whereDate('tanggal', '>=', now()->toDateString())->count(),
         ];
 
-        $voucherTersediaCount = UserVoucher::where('user_id', $user->id)
-            ->where('status', UserVoucher::STATUS_TERSEDIA)
-            ->whereHas('voucher', fn ($q) => $q->where('aktif', true))
-            ->count();
-
-        $loyalitasRingkasan = $this->voucherService->ringkasanLoyalitas($user);
-
         return view('pemilik.dashboard', compact(
             'user',
             'daftarHewan',
             'pemesananAktif',
             'riwayatPemeriksaan',
             'jadwalTersedia',
-            'stat',
-            'voucherTersediaCount',
-            'loyalitasRingkasan'
+            'stat'
         ));
     }
 }

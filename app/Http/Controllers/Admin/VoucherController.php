@@ -127,6 +127,11 @@ class VoucherController extends Controller
                 'regex:/^[A-Z0-9\-_]+$/',
                 Rule::unique('vouchers', 'kode')->ignore($voucher?->id),
             ],
+            'maksimal_pakai_per_user' => [
+                'nullable', 
+                'integer', 
+                'min:1',
+            ],
             'nama' => ['required', 'string', 'max:120'],
             'deskripsi' => ['nullable', 'string', 'max:500'],
             'tipe' => ['required', Rule::in(array_keys(Voucher::LABEL_TIPE))],
@@ -142,6 +147,7 @@ class VoucherController extends Controller
             ],
             'syarat_metode_pembayaran.*' => ['string', Rule::in(array_keys(Voucher::METODE_PEMBAYARAN))],
             'kuota' => ['nullable', 'integer', 'min:1'],
+            'maksimal_pakai_per_user' => ['nullable', 'integer', 'min:1'],
             'berlaku_mulai' => ['nullable', 'date'],
             'berlaku_sampai' => ['nullable', 'date', 'after_or_equal:berlaku_mulai'],
             'aktif' => ['nullable', 'boolean'],
@@ -156,6 +162,7 @@ class VoucherController extends Controller
             'diskon_persen.max' => 'Diskon maksimal 100%.',
             'syarat_jumlah_transaksi.required' => 'Jumlah transaksi minimal wajib diisi untuk voucher loyalitas.',
             'syarat_metode_pembayaran.required' => 'Pilih minimal satu metode pembayaran / bank untuk tipe voucher ini.',
+            'maksimal_pakai_per_user.min' => 'Batas pemakaian per pengguna minimal 1 kali.',
             'berlaku_sampai.after_or_equal' => 'Tanggal berakhir harus sama dengan atau setelah tanggal mulai.',
         ]);
 
@@ -177,9 +184,13 @@ class VoucherController extends Controller
                 ? array_values(array_unique($validated['syarat_metode_pembayaran'] ?? []))
                 : null,
             'kuota' => ! empty($validated['kuota']) ? (int) $validated['kuota'] : null,
+            'maksimal_pakai_per_user' => ! empty($validated['maksimal_pakai_per_user']) ? (int) $validated['maksimal_pakai_per_user'] : null,
             'berlaku_mulai' => $validated['berlaku_mulai'] ?? null,
             'berlaku_sampai' => $validated['berlaku_sampai'] ?? null,
             'aktif' => $voucher ? $request->boolean('aktif', $voucher->aktif) : $request->boolean('aktif', true),
+            'maksimal_pakai_per_user' => ! empty($validated['maksimal_pakai_per_user'])
+                ? (int) $validated['maksimal_pakai_per_user']
+                : null,
         ];
     }
 }

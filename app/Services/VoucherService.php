@@ -183,6 +183,15 @@ class VoucherService
         ];
     }
 
+    public function jumlahDipakaiUser(User $user, Voucher $voucher): int
+    {
+        return Pembayaran::where('voucher_id', $voucher->id)
+            ->whereNull('voucher_dikembalikan_at')
+            ->where('status', '!=', 'ditolak')
+            ->whereHas('pemesanan', fn ($q) => $q->where('user_id', $user->id))
+            ->count();
+    }
+
     public function hitungDiskon(Voucher $voucher, int $nominalAwal): int
     {
         if ($nominalAwal <= 0) {
@@ -395,6 +404,11 @@ class VoucherService
                 continue;
             }
 
+            $dipakaiUser = $this->jumlahDipakaiUser($user, $v);
+            if ($v->maksimal_pakai_per_user !== null && $dipakaiUser >= $v->maksimal_pakai_per_user) {
+                continue;
+            }
+
             $walletVoucherIds[] = $v->id;
             $opsi[] = [
                 'user_voucher_id' => $uv->id,
@@ -407,6 +421,8 @@ class VoucherService
                 'diskon_persen' => $v->diskon_persen,
                 'maksimal_diskon' => $v->maksimal_diskon,
                 'minimal_transaksi' => $v->minimal_transaksi,
+                'maksimal_pakai_per_user' => $v->maksimal_pakai_per_user,
+                'sisa_pakai_user' => $v->maksimal_pakai_per_user !== null ? max(0, $v->maksimal_pakai_per_user - $dipakaiUser) : null,
                 'syarat_metode_pembayaran' => $v->syarat_metode_pembayaran ?? [],
                 'metode_labels' => $v->metode_labels,
             ];
@@ -436,6 +452,11 @@ class VoucherService
                 continue;
             }
 
+            $dipakaiUser = $this->jumlahDipakaiUser($user, $v);
+            if ($v->maksimal_pakai_per_user !== null && $dipakaiUser >= $v->maksimal_pakai_per_user) {
+                continue;
+            }
+
             if ($v->tipe === Voucher::TIPE_PENGGUNA_BARU) {
                 $sudahTransaksiBaru ??= $this->sudahPernahTransaksiUntukPenggunaBaru($user);
                 if ($sudahTransaksiBaru || in_array($v->id, $terpakaiVoucherIds, true)) {
@@ -443,7 +464,7 @@ class VoucherService
                 }
             }
 
-            if ($v->tipe === Voucher::TIPE_UMUM && in_array($v->id, $terpakaiVoucherIds, true)) {
+            if ($v->tipe === Voucher::TIPE_UMUM && $v->maksimal_pakai_per_user === null && in_array($v->id, $terpakaiVoucherIds, true)) {
                 continue;
             }
 
@@ -458,6 +479,8 @@ class VoucherService
                 'diskon_persen' => $v->diskon_persen,
                 'maksimal_diskon' => $v->maksimal_diskon,
                 'minimal_transaksi' => $v->minimal_transaksi,
+                'maksimal_pakai_per_user' => $v->maksimal_pakai_per_user,
+                'sisa_pakai_user' => $v->maksimal_pakai_per_user !== null ? max(0, $v->maksimal_pakai_per_user - $dipakaiUser) : null,
                 'syarat_metode_pembayaran' => $v->syarat_metode_pembayaran ?? [],
                 'metode_labels' => $v->metode_labels,
             ];
@@ -569,6 +592,15 @@ class VoucherService
 
         $this->pastikanVoucherDasarAktif($voucher);
 
+        if ($voucher->maksimal_pakai_per_user !== null) {
+            $dipakaiUser = $this->jumlahDipakaiUser($user, $voucher);
+            if ($dipakaiUser >= $voucher->maksimal_pakai_per_user) {
+                throw new RuntimeException(
+                    "Batas pemakaian voucher {$voucher->kode} sudah tercapai (maksimal {$voucher->maksimal_pakai_per_user}x per akun)."
+                );
+            }
+        }
+
         if ($nominalAwal < $voucher->minimal_transaksi) {
             $minLabel = 'Rp '.number_format($voucher->minimal_transaksi, 0, ',', '.');
             throw new RuntimeException("Minimal total layanan untuk voucher {$voucher->kode} adalah {$minLabel}.");
@@ -604,7 +636,7 @@ class VoucherService
                     throw new RuntimeException('Anda belum memiliki jatah voucher loyalitas yang tersedia untuk dipakai.');
                 }
             }
-        } elseif ($voucher->tipe === Voucher::TIPE_UMUM) {
+        } elseif ($voucher->tipe === Voucher::TIPE_UMUM && $voucher->maksimal_pakai_per_user === null) {
             $sudahPakaiUmum = UserVoucher::where('user_id', $user->id)
                 ->where('voucher_id', $voucher->id)
                 ->where('status', UserVoucher::STATUS_TERPAKAI)

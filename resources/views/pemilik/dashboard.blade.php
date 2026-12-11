@@ -94,25 +94,6 @@
         </div>
     </section>
 
-    <section class="pemilik-card voucher-dashboard-strip">
-        <div class="voucher-dashboard-strip-info">
-            <div class="voucher-dashboard-strip-icon">
-                <i class="fa-solid fa-tags"></i>
-            </div>
-            <div>
-                <h3>Voucher Saya: {{ $voucherTersediaCount }} Tersedia</h3>
-                <p>
-                    Progres hadiah loyalitas: <strong>{{ $loyalitasRingkasan['progres'] }}/{{ $loyalitasRingkasan['target'] }}</strong> transaksi selesai &amp; lunas
-                    ({{ $loyalitasRingkasan['sisa'] }} transaksi lagi untuk hadiah berikutnya).
-                </p>
-            </div>
-        </div>
-        <a href="{{ route('pemilik.voucher.index') }}" class="pemilik-btn pemilik-btn-primary">
-            <i class="fa-solid fa-ticket"></i>
-            <span>Lihat &amp; Redeem Voucher</span>
-        </a>
-    </section>
-
     <div class="pemilik-grid-2">
         <section class="pemilik-card">
             <div class="pemilik-card-header">

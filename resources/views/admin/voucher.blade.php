@@ -88,7 +88,7 @@
                         <div class="admin-stat-body">
                             <span class="admin-stat-label">Voucher Aktif</span>
                             <span class="admin-stat-value text-orange">{{ $stat['aktif'] }}</span>
-                            <span class="admin-stat-sub">Dapat di-redeem pemilik</span>
+                            <span class="admin-stat-sub">Tampil saat pembayaran pemilik</span>
                         </div>
                     </div>
                     <div class="admin-stat-card">
@@ -172,8 +172,13 @@
                                                 \App\Models\Voucher::TIPE_PENGGUNA_BARU => 'Khusus transaksi berbayar pertama',
                                                 \App\Models\Voucher::TIPE_LOYALITAS => ($v->syarat_jumlah_transaksi ?? 3) . 'x transaksi selesai' . ($v->berulang ? ' (berulang)' : ' (1x)'),
                                                 \App\Models\Voucher::TIPE_METODE_PEMBAYARAN => implode(', ', $v->metode_labels),
-                                                default => 'Berlaku untuk umum (1x per akun)',
+                                                default => $v->maksimal_pakai_per_user
+                                                    ? 'Berlaku untuk umum (maks ' . $v->maksimal_pakai_per_user . 'x / akun)'
+                                                    : 'Berlaku untuk umum (1x per akun)',
                                             };
+                                            $batasUserLabel = $v->maksimal_pakai_per_user
+                                                ? $v->maksimal_pakai_per_user . 'x per akun'
+                                                : ($v->tipe === \App\Models\Voucher::TIPE_PENGGUNA_BARU ? '1x (pengguna baru)' : ($v->tipe === \App\Models\Voucher::TIPE_UMUM ? '1x per akun (default)' : 'Tidak dibatasi per akun'));
                                             $periodeLabel = ($v->berlaku_mulai || $v->berlaku_sampai)
                                                 ? ($v->berlaku_mulai?->format('d M Y') ?? 'Sekarang') . ' - ' . ($v->berlaku_sampai?->format('d M Y') ?? 'Seterusnya')
                                                 : 'Tanpa batas waktu';
@@ -194,6 +199,8 @@
                                                 'syarat_metode_pembayaran' => $v->syarat_metode_pembayaran ?? [],
                                                 'syarat_label' => $syaratRingkas,
                                                 'kuota' => $v->kuota,
+                                                'maksimal_pakai_per_user' => $v->maksimal_pakai_per_user,
+                                                'batas_user_label' => $batasUserLabel,
                                                 'terpakai' => $v->terpakai,
                                                 'kuota_label' => $v->terpakai . ' / ' . ($v->kuota ?? 'Tanpa batas'),
                                                 'klaim_label' => $v->user_vouchers_count . ' diklaim (' . $v->user_vouchers_tersedia_count . ' belum dipakai)',
@@ -205,6 +212,7 @@
                                                 'update_url' => route('admin.voucher.update', $v),
                                                 'toggle_url' => route('admin.voucher.status', $v),
                                                 'delete_url' => route('admin.voucher.destroy', $v),
+                                                'maksimal_pakai_per_user' => $v->maksimal_pakai_per_user,
                                             ];
                                         @endphp
                                         <tr>
@@ -220,7 +228,10 @@
                                                 @endif
                                                 <small class="text-muted d-block">{{ $syaratRingkas }}</small>
                                             </td>
-                                            <td>{{ $v->terpakai }} / {{ $v->kuota ?? '∞' }}</td>
+                                            <td>
+                                                <strong>{{ $v->terpakai }} / {{ $v->kuota ?? '∞' }}</strong>
+                                                <small class="text-muted d-block">{{ $batasUserLabel }}</small>
+                                            </td>
                                             <td>{{ $periodeLabel }}</td>
                                             <td>
                                                 <span class="admin-status-badge {{ $v->aktif ? 'is-aktif' : 'is-ditolak' }}">
@@ -299,7 +310,11 @@
                         <strong id="dvaKuota">-</strong>
                     </div>
                     <div class="kader-detail-item">
-                        <small>Klaim Pemilik</small>
+                        <small>Batas per Pengguna</small>
+                        <strong id="dvaBatasUser">-</strong>
+                    </div>
+                    <div class="kader-detail-item">
+                        <small>Sudah Dipakai Pemilik</small>
                         <strong id="dvaKlaim">-</strong>
                     </div>
                     <div class="kader-detail-item">
@@ -413,9 +428,14 @@
                         <input type="number" id="vMinimalTransaksi" name="minimal_transaksi" value="{{ old('minimal_transaksi', 0) }}" min="0">
                     </div>
                     <div class="pemilik-form-group">
-                        <label for="vKuota">Kuota Total (Opsional)</label>
+                        <label for="vKuota">Kuota Total (Semua Pengguna)</label>
                         <input type="number" id="vKuota" name="kuota" value="{{ old('kuota') }}" min="1" placeholder="Kosongkan jika tak terbatas">
                     </div>
+                </div>
+
+                <div class="pemilik-form-group">
+                    <label for="vMaksPerUser">Batas Pemakaian per Pengguna (Opsional)</label>
+                    <input type="number" id="vMaksPerUser" name="maksimal_pakai_per_user" value="{{ old('maksimal_pakai_per_user') }}" min="1" placeholder="Contoh: 3 (kosongkan jika mengikuti aturan default tipe voucher)">
                 </div>
 
                 <div id="voucherLoyalitasGroup" class="voucher-conditional-box" hidden>
@@ -513,6 +533,7 @@
             document.getElementById('vMaksimalDiskon').value = '';
             document.getElementById('vMinimalTransaksi').value = '0';
             document.getElementById('vKuota').value = '';
+            document.getElementById('vMaksPerUser').value = '';
             document.getElementById('vSyaratJumlah').value = '3';
             document.getElementById('vBerulang').checked = true;
             document.getElementById('vBerlakuMulai').value = '';
@@ -541,6 +562,7 @@
             document.getElementById('vMaksimalDiskon').value = data.maksimal_diskon !== null ? data.maksimal_diskon : '';
             document.getElementById('vMinimalTransaksi').value = data.minimal_transaksi ?? 0;
             document.getElementById('vKuota').value = data.kuota !== null ? data.kuota : '';
+            document.getElementById('vMaksPerUser').value = data.maksimal_pakai_per_user !== null && data.maksimal_pakai_per_user !== undefined ? data.maksimal_pakai_per_user : '';
             document.getElementById('vSyaratJumlah').value = data.syarat_jumlah_transaksi || '3';
             document.getElementById('vBerulang').checked = Boolean(data.berulang);
             document.getElementById('vBerlakuMulai').value = data.berlaku_mulai || '';
@@ -581,6 +603,7 @@
             document.getElementById('dvaDiskon').textContent = data.diskon_label || '-';
             document.getElementById('dvaMinimal').textContent = data.minimal_label || '-';
             document.getElementById('dvaKuota').textContent = data.kuota_label || '-';
+            document.getElementById('dvaBatasUser').textContent = data.batas_user_label || '-';
             document.getElementById('dvaKlaim').textContent = data.klaim_label || '-';
             document.getElementById('dvaPeriode').textContent = data.periode_label || '-';
             document.getElementById('dvaSyarat').textContent = data.syarat_label || '-';
