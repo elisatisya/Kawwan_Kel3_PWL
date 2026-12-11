@@ -55,6 +55,9 @@
 
                 <h2>{{ trim(($user->gelar_depan ? $user->gelar_depan.' ' : '').$user->name.($user->gelar_belakang ? ', '.$user->gelar_belakang : '')) }}</h2>
                 <span class="profil-role"><i class="fa-solid fa-user-doctor"></i> Dokter Hewan</span>
+                @if ($user->spesialis)
+                    <span class="pemilik-badge is-tersedia" style="margin-top: 6px; display: inline-block;">{{ $user->spesialis }}</span>
+                @endif
                 <p class="profil-email">{{ $user->email }}</p>
 
                 <button type="button" id="profilEditBtn" class="btn btn-outline profil-view-only">
@@ -100,6 +103,13 @@
                         <div class="profil-field">
                             <label for="nik">NIK</label>
                             <input type="text" id="nik" value="{{ $user->nik ?: '-' }}" disabled data-locked>
+                        </div>
+                        <div class="profil-field">
+                            <label for="spesialis">Spesialis Dokter <small class="text-muted">(Diatur oleh Admin)</small></label>
+                            <input type="text" id="spesialis" value="{{ $user->spesialis ?: 'Belum ditentukan oleh Admin' }}" disabled data-locked>
+                            @if ($user->spesialis_deskripsi)
+                                <small class="text-muted" style="display: block; margin-top: 4px;">{{ $user->spesialis_deskripsi }}</small>
+                            @endif
                         </div>
                         <div class="profil-field">
                             <label for="nomor_telepon">Nomor Telepon</label>

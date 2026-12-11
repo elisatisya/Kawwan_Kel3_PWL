@@ -31,10 +31,50 @@ class User extends Authenticatable
 
     public const STATUS_NONAKTIF = 'nonaktif';
 
+    public const SPESIALIS_DOKTER = [
+        'Dokter Hewan Umum (General Practitioner)' => [
+            'deskripsi' => 'Menangani pemeriksaan rutin, vaksinasi, obat cacing, dan keluhan kesehatan dasar.',
+            'keywords'  => ['umum', 'vaksin', 'vitamin', 'konsultasi', 'pengobatan'],
+        ],
+        'Bedah (Veterinary Surgery)' => [
+            'deskripsi' => 'Menangani operasi jaringan lunak (sterilisasi/kastrasi, tumor) maupun ortopedi (patah tulang).',
+            'keywords'  => ['steril', 'bedah', 'operasi'],
+        ],
+        'Penyakit Dalam (Internal Medicine)' => [
+            'deskripsi' => 'Fokus pada gangguan organ dalam seperti jantung, ginjal, hati, pencernaan, dan endokrin (misalnya diabetes pada hewan).',
+            'keywords'  => ['pengobatan', 'pemeriksaan', 'konsultasi'],
+        ],
+        'Dermatologi (Veterinary Dermatology)' => [
+            'deskripsi' => 'Menangani masalah kulit, bulu, alergi, jamur (ringworm), kutu, dan infeksi telinga.',
+            'keywords'  => ['pengobatan', 'pemeriksaan', 'konsultasi'],
+        ],
+        'Gigi dan Mulut (Veterinary Dentistry)' => [
+            'deskripsi' => 'Fokus pada pembersihan karang gigi (scaling), pencabutan gigi, dan infeksi rongga mulut.',
+            'keywords'  => ['gigi', 'pemeriksaan', 'pengobatan'],
+        ],
+        'Oftalmologi (Veterinary Ophthalmology)' => [
+            'deskripsi' => 'Menangani gangguan mata seperti katarak, glaukoma, atau infeksi kornea.',
+            'keywords'  => ['mata', 'pemeriksaan', 'pengobatan'],
+        ],
+        'Reproduksi & Kebidanan (Theriogenology)' => [
+            'deskripsi' => 'Fokus pada kehamilan, proses melahirkan (caesar), dan kesuburan hewan.',
+            'keywords'  => ['steril', 'reproduksi', 'pemeriksaan', 'konsultasi'],
+        ],
+        'Gawat Darurat & Perawatan Intensif (Emergency & Critical Care)' => [
+            'deskripsi' => 'Menangani kasus kecelakaan, keracunan, atau kondisi kritis yang butuh penanganan cepat.',
+            'keywords'  => ['darurat', 'pengobatan', 'pemeriksaan'],
+        ],
+        'Radiologi & Pencitraan (Diagnostic Imaging)' => [
+            'deskripsi' => 'Fokus pada pembacaan hasil USG, X-Ray (Rontgen), atau CT-Scan.',
+            'keywords'  => ['radiologi', 'usg', 'pemeriksaan', 'konsultasi'],
+        ],
+    ];
+
     protected $fillable = [
         'name',
         'gelar_depan',
         'gelar_belakang',
+        'spesialis',
         'email',
         'nik',
         'nomor_telepon',
@@ -114,6 +154,45 @@ class User extends Authenticatable
     public function artikel(): HasMany
     {
         return $this->hasMany(Artikel::class, 'user_id');
+    }
+
+    public function getSpesialisDeskripsiAttribute(): ?string
+    {
+        if (! $this->spesialis) {
+            return null;
+        }
+
+        return self::SPESIALIS_DOKTER[$this->spesialis]['deskripsi'] ?? null;
+    }
+
+    public function syncLayananBySpesialis(): void
+    {
+        if (! $this->hasRole('dokter')) {
+            $this->layananDokter()->detach();
+            return;
+        }
+
+        if (! $this->spesialis || ! isset(self::SPESIALIS_DOKTER[$this->spesialis])) {
+            return;
+        }
+
+        $keywords = self::SPESIALIS_DOKTER[$this->spesialis]['keywords'];
+        $matchedIds = Layanan::all()
+            ->filter(function ($layanan) use ($keywords) {
+                $nama = Str::lower($layanan->nama);
+                foreach ($keywords as $kw) {
+                    if (Str::contains($nama, $kw)) {
+                        return true;
+                    }
+                }
+                return false;
+            })
+            ->pluck('id')
+            ->all();
+
+        if (! empty($matchedIds)) {
+            $this->layananDokter()->sync($matchedIds);
+        }
     }
 
     public function hasRole(string $role): bool

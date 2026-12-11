@@ -87,7 +87,7 @@ class PemesananController extends Controller
                 'required',
                 'exists:jadwal_pelayanan,id',
             ],
-            'layanan_ids' => ['nullable', 'array'],
+            'layanan_ids' => ['required', 'array', 'min:1'],
             'layanan_ids.*' => [
                 'integer',
                 Rule::exists('layanan', 'id')->where('aktif', true),
@@ -97,6 +97,8 @@ class PemesananController extends Controller
             'hewan_id.exists' => 'Hewan tidak valid.',
             'jadwal_pelayanan_id.required' => 'Pilih jadwal pelayanan terlebih dahulu.',
             'jadwal_pelayanan_id.exists' => 'Jadwal pelayanan tidak ditemukan.',
+            'layanan_ids.required' => 'Pilih minimal satu layanan pelayanan terlebih dahulu.',
+            'layanan_ids.min' => 'Pilih minimal satu layanan pelayanan terlebih dahulu.',
         ]);
 
         try {
