@@ -27,6 +27,8 @@ class DokterSeeder extends Seeder
             ]
         );
 
+        $dokter->syncDokterProfil();
+
         foreach (Layanan::all() as $layanan) {
             $layanan->dokter()->syncWithoutDetaching([$dokter->id]);
         }

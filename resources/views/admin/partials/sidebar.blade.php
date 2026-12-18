@@ -30,6 +30,11 @@
             <span>Pengelolaan Pengguna</span>
         </a>
 
+        <a href="{{ route('admin.spesialis.index') }}" class="{{ request()->routeIs('admin.spesialis.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-stethoscope"></i>
+            <span>Kelola Spesialis</span>
+        </a>
+
         <p class="admin-menu-label" style="margin-top: 14px;">Operasional Sistem</p>
 
         <a href="{{ route('admin.jadwal.index') }}" class="{{ request()->routeIs('admin.jadwal.*') ? 'active' : '' }}">

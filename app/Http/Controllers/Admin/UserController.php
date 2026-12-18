@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Spesialis;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,14 +61,12 @@ class UserController extends Controller
             'admin' => User::where('role', User::ROLE_ADMIN)->count(),
         ];
 
-        $spesialisList = User::SPESIALIS_DOKTER;
-        $spesialisCounts = User::whereIn('role', [User::ROLE_DOKTER, 'dokter'])
-            ->whereNotNull('spesialis')
-            ->selectRaw('spesialis, COUNT(*) as total')
-            ->groupBy('spesialis')
-            ->pluck('total', 'spesialis');
+        $spesialisList = Spesialis::withCount([
+            'dokter' => fn ($q) => $q->whereIn('role', [User::ROLE_DOKTER, 'dokter']),
+        ])->orderBy('nama')->get();
+        $spesialisAktif = $spesialisList->where('aktif', true)->values();
 
-        return view('admin.pengguna', compact('users', 'search', 'roleFilter', 'statusFilter', 'roleCounts', 'spesialisList', 'spesialisCounts'));
+        return view('admin.pengguna', compact('users', 'search', 'roleFilter', 'statusFilter', 'roleCounts', 'spesialisList', 'spesialisAktif'));
     }
 
     /**
@@ -87,7 +86,8 @@ class UserController extends Controller
             'nomor_telepon' => ['required', 'string', 'max:20'],
             'alamat' => ['nullable', 'string', 'max:500'],
             'role' => ['required', Rule::in([User::ROLE_DOKTER, User::ROLE_KADER, User::ROLE_ADMIN])],
-            'spesialis' => ['nullable', 'string', Rule::in(array_keys(User::SPESIALIS_DOKTER))],
+            'spesialis_id' => ['nullable', 'integer', 'exists:spesialis,id'],
+            'spesialis' => ['nullable', 'string', 'max:120'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
@@ -102,6 +102,15 @@ class UserController extends Controller
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 
+        $spesialisModel = null;
+        if ($validated['role'] === User::ROLE_DOKTER) {
+            if (! empty($validated['spesialis_id'])) {
+                $spesialisModel = Spesialis::find($validated['spesialis_id']);
+            } elseif (! empty($validated['spesialis'])) {
+                $spesialisModel = Spesialis::where('nama', $validated['spesialis'])->first();
+            }
+        }
+
         $user = User::create([
             'name' => trim($validated['name']),
             'email' => trim($validated['email']),
@@ -109,7 +118,8 @@ class UserController extends Controller
             'nomor_telepon' => trim($validated['nomor_telepon']),
             'alamat' => ! empty($validated['alamat']) ? trim($validated['alamat']) : null,
             'role' => $validated['role'],
-            'spesialis' => $validated['role'] === User::ROLE_DOKTER ? ($validated['spesialis'] ?? null) : null,
+            'spesialis_id' => $spesialisModel?->id,
+            'spesialis' => $spesialisModel?->nama ?? ($validated['role'] === User::ROLE_DOKTER ? ($validated['spesialis'] ?? null) : null),
             'status' => User::STATUS_AKTIF, // Akun yang dibuat oleh admin langsung berstatus aktif & terverifikasi
             'verified_at' => now(),
             'verified_by' => Auth::id(),
@@ -118,6 +128,7 @@ class UserController extends Controller
         ]);
 
         $user->syncLayananBySpesialis();
+        $user->syncDokterProfil();
 
         return back()->with('success', "Akun {$user->role_label} baru atas nama {$user->name} berhasil dibuat.");
     }
@@ -151,7 +162,8 @@ class UserController extends Controller
                 User::STATUS_DITOLAK,
                 User::STATUS_NONAKTIF,
             ])],
-            'spesialis' => ['nullable', 'string', Rule::in(array_keys(User::SPESIALIS_DOKTER))],
+            'spesialis_id' => ['nullable', 'integer', 'exists:spesialis,id'],
+            'spesialis' => ['nullable', 'string', 'max:120'],
             'password' => ['nullable', 'string', 'min:8'],
         ], [
             'name.required' => 'Nama pengguna wajib diisi.',
@@ -181,7 +193,16 @@ class UserController extends Controller
         }
 
         $isDokter = in_array($targetRole, [User::ROLE_DOKTER, 'dokter'], true);
-        $updateData['spesialis'] = $isDokter ? (! empty($validated['spesialis']) ? $validated['spesialis'] : null) : null;
+        $spesialisModel = null;
+        if ($isDokter) {
+            if (! empty($validated['spesialis_id'])) {
+                $spesialisModel = Spesialis::find($validated['spesialis_id']);
+            } elseif (! empty($validated['spesialis'])) {
+                $spesialisModel = Spesialis::where('nama', $validated['spesialis'])->first();
+            }
+        }
+        $updateData['spesialis_id'] = $isDokter ? $spesialisModel?->id : null;
+        $updateData['spesialis'] = $isDokter ? ($spesialisModel?->nama ?? (! empty($validated['spesialis']) ? $validated['spesialis'] : null)) : null;
 
         if (! empty($validated['password'])) {
             $updateData['password'] = Hash::make($validated['password']);
@@ -189,6 +210,7 @@ class UserController extends Controller
 
         $user->update($updateData);
         $user->refresh()->syncLayananBySpesialis();
+        $user->syncDokterProfil();
 
         return back()->with('success', "Data pengguna {$user->name} berhasil diperbarui.");
     }
@@ -212,6 +234,8 @@ class UserController extends Controller
         ]);
 
         $user->update(['role' => $validated['role']]);
+        $user->refresh()->syncLayananBySpesialis();
+        $user->syncDokterProfil();
 
         return back()->with('success', "Role untuk pengguna {$user->name} berhasil diubah menjadi {$user->role_label}.");
     }

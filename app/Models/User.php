@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -74,6 +75,7 @@ class User extends Authenticatable
         'name',
         'gelar_depan',
         'gelar_belakang',
+        'spesialis_id',
         'spesialis',
         'email',
         'nik',
@@ -161,8 +163,45 @@ class User extends Authenticatable
         return $this->hasMany(Artikel::class, 'user_id');
     }
 
+    public function spesialisRelasi(): BelongsTo
+    {
+        return $this->belongsTo(Spesialis::class, 'spesialis_id');
+    }
+
+    public function dokterProfil(): HasOne
+    {
+        return $this->hasOne(Dokter::class, 'user_id');
+    }
+
+    public function syncDokterProfil(): ?Dokter
+    {
+        if (! $this->hasRole('dokter')) {
+            Dokter::where('user_id', $this->id)->delete();
+
+            return null;
+        }
+
+        $jumlahDitangani = (int) Antrean::where('dokter_id', $this->id)
+            ->where('status', 'selesai')
+            ->count();
+
+        return Dokter::updateOrCreate(
+            ['user_id' => $this->id],
+            [
+                'spesialis_id' => $this->spesialis_id,
+                'gelar_depan' => $this->gelar_depan,
+                'gelar_belakang' => $this->gelar_belakang,
+                'jumlah_pasien_ditangani' => $jumlahDitangani,
+            ]
+        );
+    }
+
     public function getSpesialisDeskripsiAttribute(): ?string
     {
+        if ($this->spesialisRelasi?->deskripsi) {
+            return $this->spesialisRelasi->deskripsi;
+        }
+
         if (! $this->spesialis) {
             return null;
         }
@@ -178,16 +217,21 @@ class User extends Authenticatable
             return;
         }
 
-        if (! $this->spesialis || ! isset(self::SPESIALIS_DOKTER[$this->spesialis])) {
+        $keywords = $this->spesialisRelasi?->keywords;
+        if (empty($keywords) && $this->spesialis && isset(self::SPESIALIS_DOKTER[$this->spesialis])) {
+            $keywords = self::SPESIALIS_DOKTER[$this->spesialis]['keywords'];
+        }
+
+        if (empty($keywords) || ! is_array($keywords)) {
             return;
         }
 
-        $keywords = self::SPESIALIS_DOKTER[$this->spesialis]['keywords'];
         $matchedIds = Layanan::all()
             ->filter(function ($layanan) use ($keywords) {
                 $nama = Str::lower($layanan->nama);
                 foreach ($keywords as $kw) {
-                    if (Str::contains($nama, $kw)) {
+                    $kw = Str::lower(trim((string) $kw));
+                    if ($kw !== '' && Str::contains($nama, $kw)) {
                         return true;
                     }
                 }

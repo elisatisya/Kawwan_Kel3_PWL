@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\SpesialisController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VerifikasiController;
 // Auth Controllers
@@ -124,6 +125,15 @@ Route::middleware(['auth', 'aktif', 'role:admin'])
             Route::patch('/{user}/role', [UserController::class, 'updateRole'])->name('role');
             Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
 
+        });
+
+        // Kelola Spesialis Dokter Hewan
+        Route::prefix('spesialis')->name('spesialis.')->group(function () {
+            Route::get('/', [SpesialisController::class, 'index'])->name('index');
+            Route::post('/', [SpesialisController::class, 'store'])->name('store');
+            Route::put('/{spesialis}', [SpesialisController::class, 'update'])->name('update');
+            Route::patch('/{spesialis}/status', [SpesialisController::class, 'toggleStatus'])->name('status');
+            Route::delete('/{spesialis}', [SpesialisController::class, 'destroy'])->name('destroy');
         });
 
         // Jadwal Pelayanan (Operasional Admin)

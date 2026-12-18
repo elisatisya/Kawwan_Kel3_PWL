@@ -58,6 +58,10 @@
                 @if ($user->spesialis)
                     <span class="pemilik-badge is-tersedia" style="margin-top: 6px; display: inline-block;">{{ $user->spesialis }}</span>
                 @endif
+                <p style="margin-top: 8px; font-size: 13px; color: var(--muted, #64748b); font-weight: 600;">
+                    <i class="fa-solid fa-paw" style="color: #ea580c;"></i>
+                    Pasien Ditangani: <strong>{{ $user->dokterProfil?->jumlah_pasien_ditangani ?? 0 }}</strong>
+                </p>
                 <p class="profil-email">{{ $user->email }}</p>
 
                 <button type="button" id="profilEditBtn" class="btn btn-outline profil-view-only">

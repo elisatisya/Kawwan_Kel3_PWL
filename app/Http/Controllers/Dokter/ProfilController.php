@@ -52,6 +52,7 @@ class ProfilController extends Controller
         }
 
         $user->save();
+        $user->syncDokterProfil();
 
         return redirect()->route('dokter.profil')->with('success', 'Profil berhasil diperbarui.');
     }

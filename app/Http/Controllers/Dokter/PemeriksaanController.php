@@ -140,6 +140,11 @@ class PemeriksaanController extends Controller
 
             $antrean->update(['status' => 'selesai']);
 
+            $antrean->loadMissing('dokter');
+            if ($antrean->dokter) {
+                $antrean->dokter->syncDokterProfil();
+            }
+
             // Pemesanan baru "selesai" kalau semua antrean dokter-nya selesai
             $masihAda = $pemesanan->antrean()->where('status', '!=', 'selesai')->exists();
 

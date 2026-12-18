@@ -235,6 +235,7 @@
                                             'nomor_telepon' => $user->nomor_telepon,
                                             'alamat' => $user->alamat,
                                             'role' => $user->role,
+                                            'spesialis_id' => $user->spesialis_id,
                                             'spesialis' => $user->spesialis,
                                             'status' => $user->status,
                                             'is_self' => $user->id === auth()->id(),
@@ -282,11 +283,14 @@
         <div class="admin-card-head">
             <div>
                 <h3 class="admin-card-title">Daftar Spesialis Dokter Hewan</h3>
-                <p class="admin-card-sub">Referensi 9 bidang spesialisasi dokter hewan yang tersinkronisasi dengan layanan pemeriksaan &amp; pemesanan.</p>
+                <p class="admin-card-sub">Referensi {{ $spesialisList->count() }} bidang spesialisasi dokter hewan yang tersinkronisasi dengan layanan pemeriksaan &amp; pemesanan.</p>
             </div>
+            <a href="{{ route('admin.spesialis.index') }}" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-stethoscope"></i> Kelola Spesialis
+            </a>
         </div>
         <div class="pemilik-layanan-grid">
-            @foreach ($spesialisList as $namaSpesialis => $infoSpesialis)
+            @foreach ($spesialisList as $sp)
                 <div class="pemilik-layanan-card">
                     <div>
                         <div class="pemilik-layanan-top">
@@ -294,12 +298,12 @@
                                 <i class="fa-solid fa-user-doctor"></i>
                             </div>
                             <span class="pemilik-layanan-duration">
-                                {{ $spesialisCounts[$namaSpesialis] ?? 0 }} Dokter
+                                {{ $sp->dokter_count ?? 0 }} Dokter{{ $sp->aktif ? '' : ' · Nonaktif' }}
                             </span>
                         </div>
                         <div class="pemilik-layanan-body" style="margin-top: 10px;">
-                            <h3>{{ $namaSpesialis }}</h3>
-                            <p>{{ $infoSpesialis['deskripsi'] }}</p>
+                            <h3>{{ $sp->nama }}</h3>
+                            <p>{{ $sp->deskripsi ?: 'Belum ada deskripsi spesialisasi.' }}</p>
                         </div>
                     </div>
                 </div>
@@ -332,10 +336,10 @@
 
                     <div class="form-group" id="createSpesialisGroup" style="margin-top: 12px;">
                         <label class="form-label" for="createSpesialis">Spesialis Dokter Hewan <span class="text-danger">*</span></label>
-                        <select name="spesialis" id="createSpesialis" class="form-control">
+                        <select name="spesialis_id" id="createSpesialis" class="form-control">
                             <option value="">Pilih Spesialis</option>
-                            @foreach ($spesialisList as $namaSpesialis => $infoSpesialis)
-                                <option value="{{ $namaSpesialis }}">{{ $namaSpesialis }}</option>
+                            @foreach ($spesialisAktif as $sp)
+                                <option value="{{ $sp->id }}">{{ $sp->nama }}</option>
                             @endforeach
                         </select>
                         <small class="text-muted">Layanan dokter akan otomatis disinkronkan sesuai spesialisasi yang dipilih.</small>
@@ -442,10 +446,10 @@
 
                     <div class="form-group" id="editSpesialisGroup" style="margin-top: 12px; display: none;">
                         <label class="form-label" for="editSpesialis">Spesialis Dokter Hewan</label>
-                        <select name="spesialis" id="editSpesialis" class="form-control">
+                        <select name="spesialis_id" id="editSpesialis" class="form-control">
                             <option value="">Pilih Spesialis</option>
-                            @foreach ($spesialisList as $namaSpesialis => $infoSpesialis)
-                                <option value="{{ $namaSpesialis }}">{{ $namaSpesialis }}</option>
+                            @foreach ($spesialisList as $sp)
+                                <option value="{{ $sp->id }}">{{ $sp->nama }}{{ $sp->aktif ? '' : ' (Nonaktif)' }}</option>
                             @endforeach
                         </select>
                         <small class="text-muted">Hanya Administrator yang dapat mengubah spesialisasi dokter.</small>
@@ -549,7 +553,7 @@
         document.getElementById('editAlamat').value = user.alamat || '';
         document.getElementById('editRole').value = user.role || '';
         document.getElementById('editStatus').value = user.status || '';
-        document.getElementById('editSpesialis').value = user.spesialis || '';
+        document.getElementById('editSpesialis').value = user.spesialis_id ? String(user.spesialis_id) : '';
         document.getElementById('editPassword').value = '';
         toggleEditSpesialis();
 
